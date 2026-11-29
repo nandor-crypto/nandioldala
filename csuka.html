@@ -3,296 +3,380 @@
 <html lang="hu">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Joker Dummy Game</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dummy Physics Game</title>
 <style>
-* { box-sizing: border-box; }
+* { box-sizing:border-box; }
 body {
-  margin: 0;
-  background: #171525;
-  color: white;
-  font-family: Arial, sans-serif;
-  text-align: center;
-  overflow: hidden;
+  margin:0;
+  background:#171525;
+  color:white;
+  font-family:Arial;
+  text-align:center;
 }
-h1 { margin: 12px; color: #b98cff; }
+h2 { color:#c69aff; margin:12px; }
 #game {
-  position: relative;
-  width: 100%;
-  height: 65vh;
-  min-height: 350px;
-  overflow: hidden;
-  background: linear-gradient(#39335b, #aaa1c5);
-  border-bottom: 12px solid #44362d;
-  cursor: crosshair;
-}
-#dummy {
-  position: absolute;
-  left: 65%;
-  bottom: 0;
-  width: 95px;
-  height: 210px;
-  transform-origin: bottom center;
-  transition: none;
-}
-#head {
-  position: absolute;
-  top: 0;
-  left: 5px;
-  width: 85px;
-  height: 85px;
-  border-radius: 50%;
-  background: white;
-  object-fit: cover;
-  border: 4px solid #222;
-}
-.body {
-  position: absolute;
-  top: 85px;
-  left: 23px;
-  width: 50px;
-  height: 85px;
-  background: #6b35a8;
-  border-radius: 15px;
-}
-.arm {
-  position: absolute;
-  top: 100px;
-  width: 18px;
-  height: 65px;
-  background: #e6b38c;
-  border-radius: 15px;
-}
-.left { left: 5px; transform: rotate(25deg); }
-.right { right: 5px; transform: rotate(-25deg); }
-.leg {
-  position: absolute;
-  bottom: 0;
-  width: 22px;
-  height: 48px;
-  background: #24233a;
-}
-.leg.one { left: 22px; }
-.leg.two { right: 22px; }
-
-#baby {
-  position: absolute;
-  bottom: 0;
-  left: 12%;
-  font-size: 65px;
-  user-select: none;
-}
-#ground {
-  position: absolute;
-  bottom: 0;
-  height: 8px;
-  width: 100%;
-  background: #30251d;
-}
-#power {
-  width: 200px;
-  height: 15px;
-  background: #333;
-  margin: 10px auto;
-  border-radius: 20px;
-  overflow: hidden;
-}
-#powerFill {
-  height: 100%;
-  width: 0%;
-  background: linear-gradient(90deg, lime, orange, red);
+  width:100%;
+  height:68vh;
+  min-height:400px;
+  background:linear-gradient(#292747,#827a9d);
+  display:block;
+  touch-action:none;
 }
 .controls {
-  display: flex;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 10px;
-  padding: 12px;
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:center;
+  gap:8px;
+  padding:12px;
 }
 button {
-  background: #7044aa;
-  color: white;
-  border: 2px solid #b78cff;
-  padding: 13px 20px;
-  border-radius: 12px;
-  font-weight: bold;
-  cursor: pointer;
-  font-size: 15px;
+  background:#7042a8;
+  color:white;
+  border:2px solid #c69aff;
+  border-radius:12px;
+  padding:13px 17px;
+  font-size:15px;
+  font-weight:bold;
 }
-button:hover { background: #9862dc; }
-#status { color: #e0ccff; }
+button:active { background:#bd85ff; }
+#power {
+  height:12px;
+  width:180px;
+  background:#444;
+  border-radius:10px;
+  margin:8px auto;
+  overflow:hidden;
+}
+#fill {
+  height:100%;
+  width:0%;
+  background:linear-gradient(90deg,lime,orange,red);
+}
 </style>
 </head>
 <body>
 
-<h1>🤡 Joker Dummy Game</h1>
-<p>Töltsd fel az ütést, és repítsd el a bábut!</p>
+<h2>🎮 DUMMY PHYSICS</h2>
 
-<div id="game">
-  <div id="baby">👶</div>
-  <div id="dummy">
-    <img id="head" src="joker-head.jpg">
-    <div class="body"></div>
-    <div class="arm left"></div>
-    <div class="arm right"></div>
-    <div class="leg one"></div>
-    <div class="leg two"></div>
-  </div>
-  <div id="ground"></div>
-</div>
+<canvas id="game"></canvas>
 
-<div id="power"><div id="powerFill"></div></div>
-<div id="status">Bal egérgomb: ütés feltöltése!</div>
+<div id="power"><div id="fill"></div></div>
+<div id="info">Tartsd nyomva az ütést a feltöltéshez!</div>
 
 <div class="controls">
-  <button id="punch">👊 ÜTÉS</button>
-  <button id="ruby">🟣 RUBIN (G)</button>
-  <button id="box">🧨 RUGÓS DOBOZ (T)</button>
-  <button id="reset">🔄 RESET</button>
+<button id="hit">👊 ÜTÉS</button>
+<button id="dynamite">🧨 DINAMIT</button>
+<button id="ruby">💎 RUBIN</button>
+<button id="tnt">📦 TNT</button>
+<button id="reset">🔄 RESET</button>
 </div>
 
 <script>
-const game = document.getElementById("game");
-const dummy = document.getElementById("dummy");
-const fill = document.getElementById("powerFill");
-const status = document.getElementById("status");
+const canvas=document.getElementById("game");
+const ctx=canvas.getContext("2d");
+const fill=document.getElementById("fill");
+const info=document.getElementById("info");
 
-let charging = false;
-let start = 0;
-let power = 0;
-let x = 65;
-let y = 0;
-let vx = 0;
-let vy = 0;
-let rotation = 0;
-let projectiles = [];
+let W,H;
+function resize(){
+  W=canvas.width=canvas.clientWidth*devicePixelRatio;
+  H=canvas.height=canvas.clientHeight*devicePixelRatio;
+  ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);
+  W=canvas.clientWidth;
+  H=canvas.clientHeight;
+}
+window.addEventListener("resize",resize);
+resize();
 
-function punch() {
-  power = Math.min((Date.now() - start) / 25, 100);
-  vx = 3 + power / 8;
-  vy = -power / 5 - 4;
-  status.textContent = "💥 Ütés ereje: " + Math.round(power) + "%";
+let dummy={
+  x:W*.7,y:H-160,
+  vx:0,vy:0,angle:0,
+  size:65
+};
+
+let charging=false;
+let chargeStart=0;
+let power=0;
+let cameraZoom=1;
+let cameraX=0;
+let cameraY=0;
+let objects=[];
+let particles=[];
+let time=0;
+
+function drawDummy(){
+  ctx.save();
+  ctx.translate(dummy.x,dummy.y);
+  ctx.rotate(dummy.angle);
+
+  const s=dummy.size;
+
+  // Négyzet alakú test
+  ctx.fillStyle="#713db2";
+  ctx.fillRect(-s/2,-s/2,s,s);
+
+  ctx.strokeStyle="#251934";
+  ctx.lineWidth=5;
+  ctx.strokeRect(-s/2,-s/2,s,s);
+
+  // Joker fej
+  ctx.save();
+  ctx.translate(0,-s*.85);
+  ctx.fillStyle="white";
+  ctx.fillRect(-s*.48,-s*.48,s*.96,s*.96);
+  ctx.strokeStyle="#222";
+  ctx.lineWidth=4;
+  ctx.strokeRect(-s*.48,-s*.48,s*.96,s*.96);
+
+  ctx.fillStyle="#bc2424";
+  ctx.font=`bold ${s*.22}px Arial`;
+  ctx.textAlign="center";
+  ctx.fillText("JOKER",0,7);
+  ctx.restore();
+
+  // Két láb
+  ctx.strokeStyle="#25223c";
+  ctx.lineWidth=13;
+  ctx.beginPath();
+  ctx.moveTo(-s*.22,s/2);
+  ctx.lineTo(-s*.35,s*1.35);
+  ctx.moveTo(s*.22,s/2);
+  ctx.lineTo(s*.35,s*1.35);
+  ctx.stroke();
+
+  // Két kar
+  ctx.strokeStyle="#e6b18c";
+  ctx.lineWidth=12;
+  ctx.beginPath();
+  ctx.moveTo(-s/2,0);
+  ctx.lineTo(-s, s*.55);
+  ctx.moveTo(s/2,0);
+  ctx.lineTo(s,s*.55);
+  ctx.stroke();
+
+  ctx.restore();
 }
 
-function startPunch() {
-  if (charging) return;
-  charging = true;
-  start = Date.now();
-  fill.style.width = "0%";
+function drawHands(){
+  // Bal kéz
+  ctx.save();
+  ctx.translate(0,H);
+  ctx.fillStyle="#e7ae89";
+  ctx.strokeStyle="#55392f";
+  ctx.lineWidth=4;
+
+  ctx.beginPath();
+  ctx.roundRect(25,-85,105,90,25);
+  ctx.fill();
+  ctx.stroke();
+
+  // Jobb kéz
+  ctx.beginPath();
+  ctx.roundRect(W-130,-85,105,90,25);
+  ctx.fill();
+  ctx.stroke();
+
+  // Ujjak
+  for(let i=0;i<3;i++){
+    ctx.beginPath();
+    ctx.roundRect(43+i*25,-110,19,55,10);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.roundRect(W-118+i*25,-110,19,55,10);
+    ctx.fill();
+    ctx.stroke();
+  }
+  ctx.restore();
 }
 
-function releasePunch() {
-  if (!charging) return;
-  charging = false;
-  punch();
+function spawnParticles(x,y){
+  for(let i=0;i<22;i++){
+    particles.push({
+      x,y,
+      vx:(Math.random()-.5)*12,
+      vy:(Math.random()-.5)*12,
+      life:50,
+      size:Math.random()*9+3
+    });
+  }
 }
 
-function throwItem(type) {
-  const item = document.createElement("div");
-  item.textContent = type === "ruby" ? "🟣" : "📦";
-  item.style.position = "absolute";
-  item.style.left = "20%";
-  item.style.bottom = "100px";
-  item.style.fontSize = "38px";
-  item.style.pointerEvents = "none";
-  game.appendChild(item);
+function throwObject(type){
+  objects.push({
+    x:W*.18,
+    y:H-170,
+    vx:9,
+    vy:-12,
+    type,
+    life:200
+  });
+  info.textContent=type+" eldobva!";
+}
 
-  let px = game.clientWidth * .2;
-  let py = game.clientHeight - 100;
-  let dx = 8;
-  let dy = -9;
+function drawObjects(){
+  for(let o of objects){
+    o.x+=o.vx;
+    o.y+=o.vy;
+    o.vy+=.35;
+    o.life--;
 
-  const timer = setInterval(() => {
-    px += dx;
-    py += dy;
-    dy += .4;
+    ctx.font="40px Arial";
+    ctx.fillText(
+      o.type==="RUBIN"?"💎":
+      o.type==="DINAMIT"?"🎆":"📦",
+      o.x,o.y
+    );
 
-    if (py > game.clientHeight - 70) {
-      py = game.clientHeight - 70;
-      dy *= -.65;
+    if(o.y>H-25){
+      o.y=H-25;
+      o.vy*=-.5;
+      o.vx*=.8;
+      if(o.life>100) spawnParticles(o.x,o.y);
+      o.life=99;
     }
+  }
+  objects=objects.filter(o=>o.life>0);
 
-    item.style.left = px + "px";
-    item.style.top = py + "px";
-
-    if (px > game.clientWidth + 50) {
-      clearInterval(timer);
-      item.remove();
-    }
-  }, 20);
+  for(let p of particles){
+    p.x+=p.vx;
+    p.y+=p.vy;
+    p.vy+=.2;
+    p.life--;
+    ctx.fillStyle="#ffd36a";
+    ctx.fillRect(p.x,p.y,p.size,p.size);
+  }
+  particles=particles.filter(p=>p.life>0);
 }
 
-function reset() {
-  x = 65;
-  y = 0;
-  vx = 0;
-  vy = 0;
-  rotation = 0;
-  dummy.style.left = x + "%";
-  dummy.style.bottom = "0px";
-  dummy.style.transform = "rotate(0deg)";
-  fill.style.width = "0%";
-  status.textContent = "Új kör! Készen állsz?";
+function hit(){
+  if(!charging)return;
+  charging=false;
+
+  power=Math.min((Date.now()-chargeStart)/20,100);
+
+  dummy.vx=7+power*.22;
+  dummy.vy=-5-power*.20;
+  dummy.angle=0;
+
+  cameraZoom=1.6;
+  info.textContent="💥 ÜTÉS! Erő: "+Math.round(power)+"%";
+  spawnParticles(dummy.x,dummy.y);
 }
 
-function animate() {
-  if (charging) {
-    power = Math.min((Date.now() - start) / 25, 100);
-    fill.style.width = power + "%";
+function startHit(){
+  if(charging)return;
+  charging=true;
+  chargeStart=Date.now();
+}
+
+function reset(){
+  dummy.x=W*.7;
+  dummy.y=H-160;
+  dummy.vx=0;
+  dummy.vy=0;
+  dummy.angle=0;
+  cameraZoom=1;
+  cameraX=0;
+  cameraY=0;
+  objects=[];
+  particles=[];
+  fill.style.width="0%";
+  info.textContent="Új kör! Készen állsz?";
+}
+
+function update(){
+  time++;
+
+  if(charging){
+    power=Math.min((Date.now()-chargeStart)/20,100);
+    fill.style.width=power+"%";
   }
 
-  if (!charging && (vx !== 0 || vy !== 0 || y !== 0)) {
-    x += vx * .12;
-    y += vy;
-    vy += .55;
-    rotation += vx * .8;
+  // Fizika és gravitáció
+  dummy.x+=dummy.vx;
+  dummy.y+=dummy.vy;
+  dummy.vy+=.48;
+  dummy.angle+=dummy.vx*.008;
 
-    if (y < 0) {
-      y = 0;
-      vy = 0;
-      vx *= .75;
-      rotation *= .9;
-    }
-
-    if (x > 110 || x < -20) {
-      vx = 0;
-      x = Math.max(-20, Math.min(110, x));
-    }
-
-    dummy.style.left = x + "%";
-    dummy.style.bottom = y + "px";
-    dummy.style.transform = "rotate(" + rotation + "deg)";
+  if(dummy.y>H-160){
+    dummy.y=H-160;
+    dummy.vy*=-.45;
+    dummy.vx*=.78;
+    if(Math.abs(dummy.vy)<1.5)dummy.vy=0;
   }
 
-  requestAnimationFrame(animate);
+  if(Math.abs(dummy.vx)<.05)dummy.vx=0;
+
+  // Kamera zoom és követés
+  let targetZoom=(Math.abs(dummy.vx)>1 || Math.abs(dummy.vy)>2)?1.5:1;
+  cameraZoom+=(targetZoom-cameraZoom)*.035;
+  cameraX+=(dummy.x-W*.65-cameraX)*.045;
+  cameraY+=(dummy.y-H*.55-cameraY)*.045;
+
+  ctx.clearRect(0,0,W,H);
+
+  ctx.save();
+  ctx.translate(W/2,H/2);
+  ctx.scale(cameraZoom,cameraZoom);
+  ctx.translate(-W/2-cameraX,-H/2-cameraY);
+
+  // Padló
+  ctx.fillStyle="#4a3b34";
+  ctx.fillRect(-2000,H-15,5000,100);
+
+  // Háttér rács
+  ctx.strokeStyle="rgba(255,255,255,.09)";
+  ctx.lineWidth=1;
+  for(let i=0;i<30;i++){
+    ctx.beginPath();
+    ctx.moveTo(i*100-cameraX%100,0);
+    ctx.lineTo(i*100-cameraX%100,H);
+    ctx.stroke();
+  }
+
+  drawDummy();
+  drawObjects();
+  ctx.restore();
+
+  // A két kéz mindig a képernyőn marad
+  drawHands();
+
+  requestAnimationFrame(update);
 }
 
-game.addEventListener("mousedown", e => {
-  if (e.button === 0) startPunch();
-  if (e.button === 2) throwItem("ruby");
+canvas.addEventListener("contextmenu",e=>e.preventDefault());
+
+canvas.addEventListener("mousedown",e=>{
+  if(e.button===0)startHit();
+  if(e.button===2)throwObject("RUBIN");
 });
 
-window.addEventListener("mouseup", e => {
-  if (e.button === 0) releasePunch();
+window.addEventListener("mouseup",e=>{
+  if(e.button===0)hit();
 });
 
-game.addEventListener("contextmenu", e => e.preventDefault());
+document.getElementById("hit").onpointerdown=e=>{
+  e.preventDefault();
+  startHit();
+};
+document.getElementById("hit").onpointerup=hit;
+document.getElementById("hit").onpointerleave=hit;
 
-document.getElementById("punch").onmousedown = startPunch;
-document.getElementById("punch").onmouseup = releasePunch;
-document.getElementById("punch").onmouseleave = releasePunch;
+document.getElementById("dynamite").onclick=()=>throwObject("DINAMIT");
+document.getElementById("ruby").onclick=()=>throwObject("RUBIN");
+document.getElementById("tnt").onclick=()=>throwObject("TNT");
+document.getElementById("reset").onclick=reset;
 
-document.getElementById("ruby").onclick = () => throwItem("ruby");
-document.getElementById("box").onclick = () => throwItem("box");
-document.getElementById("reset").onclick = reset;
-
-window.addEventListener("keydown", e => {
-  if (e.repeat) return;
-  if (e.key.toLowerCase() === "g") throwItem("ruby");
-  if (e.key.toLowerCase() === "t") throwItem("box");
+window.addEventListener("keydown",e=>{
+  if(e.repeat)return;
+  if(e.key.toLowerCase()==="g")throwObject("RUBIN");
+  if(e.key.toLowerCase()==="t")throwObject("TNT");
 });
 
-animate();
+update();
 </script>
 </body>
 </html>
