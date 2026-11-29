@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Joker Manó – 100 Challenge</title>
+<title>Joker Manó – Láva Őrület - 100 Challenge</title>
 <style>
 *{box-sizing:border-box}
 body{
@@ -123,7 +123,7 @@ let nukeTimer=0;
 let nukeFinished=false;
 
 let stars=[];
-for(let i=0;i<100;i++){
+for(let i=0;i<140;i++){
  stars.push({
   x:Math.random(),
   y:Math.random(),
@@ -133,7 +133,7 @@ for(let i=0;i<100;i++){
 }
 
 let head=new Image();
-head.src="joker-head.jpg";
+head.src="nolen-head.jpg";
 let headLoaded=false;
 head.onload=()=>headLoaded=true;
 
@@ -314,11 +314,27 @@ addEventListener("keyup",e=>{
  if(e.code==="Space")releaseCharge();
 });
 
-/* A tárgyak a bábu lábához kerülnek. */
 function throwThing(type){
  if(ending||victory||airAttack||nukeActive)return;
 
  const direction=dummy.facing||1;
+
+ if(type==="RUBY"){
+  // A rubin gyors, kiszámíthatatlan mozgással indul.
+  objects.push({
+   x:dummy.x+direction*45,
+   y:dummy.y-30,
+   vx:direction*rand(9,15),
+   vy:rand(-16,-11),
+   type,
+   life:1000,
+   bounceCount:0,
+   turnTimer:rand(150,350),
+   rotation:0
+  });
+  setStatus("💎 A RUBIN ELSZÁGULDOTT! KAPD EL!");
+  return;
+ }
 
  objects.push({
   x:dummy.x+direction*25,
@@ -331,7 +347,6 @@ function throwThing(type){
  setStatus(type+" A LÁBHOZ DOBVA!");
 }
 
-/* A robbanás elrepíti a bábut. */
 function explode(o){
  impactEffect(o.x,o.y);
 
@@ -349,17 +364,15 @@ function explode(o){
  addDamage(1);
 }
 
-/* A rubin NUKE-töltetet ad. */
 function collectRuby(o){
- makeParticles(o.x,o.y,45,
-  ["#ff54b7","#ffb5e5","#ffffff","#9e35ff"],8);
+ makeParticles(o.x,o.y,55,
+  ["#ff54b7","#ffb5e5","#ffffff","#9e35ff"],9);
 
  nukeCharges++;
  updateNuke();
- setStatus("💎 RUBIN MEGSZEREZVE! NUKE-TÖLTET +1");
+ setStatus("💎 RUBIN ELKAPVA! NUKE-TÖLTET +1");
 }
 
-/* NUKE különleges, rajzfilmes végső képesség. */
 function activateNuke(){
  if(nukeCharges<=0||nukeActive||ending||victory)return;
 
@@ -377,11 +390,11 @@ function activateNuke(){
  particles=[];
  debris=[];
 
- dummy.vx=rand(-2,2);
- dummy.vy=-48;
+ dummy.vx=rand(-1,1);
+ dummy.vy=0;
  dummy.spin=rand(-.12,.12);
 
- setStatus("☢️ NUKE AKTIVÁLVA! FEL A CSILLAGOK KÖZÉ!");
+ setStatus("☢️ NUKE! A BÁBU A CSILLAGOK KÖZÉ REPÜL!");
 }
 
 function updateNukeSequence(dt){
@@ -389,28 +402,30 @@ function updateNukeSequence(dt){
 
  nukeTimer+=dt;
 
- if(nukeTimer<1700){
-  dummy.vy-=.035;
-  cameraY+=(dummy.y-80-cameraY)*.045;
-  cameraX+=(dummy.x-cameraX)*.045;
+ // A bábu nagyon magasra emelkedik.
+ if(nukeTimer<3500){
+  dummy.y-=dt*.34;
+  dummy.angle+=dummy.spin;
+  cameraY+=(dummy.y-cameraY)*.12;
+  cameraX+=(dummy.x-cameraX)*.12;
  }
 
- if(nukeTimer>=1700&&nukeTimer<2600){
+ // A nagy, rajzfilmes robbanás kezdete.
+ if(nukeTimer>=3500&&nukeTimer<4700){
   if(!nukeFinished){
    nukeFinished=true;
-   makeParticles(dummy.x,dummy.y,100,
-    ["#fff","#ffdf4a","#ff9c36","#ff5a30","#d9a5ff"],15);
+   makeParticles(dummy.x,dummy.y,140,
+    ["#fff","#ffdf4a","#ff9c36","#ff5a30","#d9a5ff"],18);
   }
  }
 
- if(nukeTimer>=3000){
+ if(nukeTimer>=5000){
   nukeActive=false;
   victory=true;
   setStatus("☢️ NUKE! A JÁTÉK VÉGET ÉRT!");
  }
 }
 
-/* Légi támadás. */
 function startAirAttack(){
  if(ending||victory||airAttack||nukeActive)return;
 
@@ -456,7 +471,6 @@ function updateAirAttack(dt){
  }
 }
 
-/* Csak 100 sebzésnél hullik szét a bábu. */
 function beginEnding(){
  if(ending||victory||nukeActive)return;
 
@@ -736,6 +750,42 @@ function drawCartoonBomb(o){
  ctx.restore();
 }
 
+function drawRuby(o){
+ ctx.save();
+ ctx.translate(o.x,o.y);
+ ctx.rotate(o.rotation||0);
+
+ // Fényes, villogó rubin.
+ ctx.shadowColor="#ff36c8";
+ ctx.shadowBlur=22;
+
+ ctx.fillStyle="#e72c78";
+ ctx.strokeStyle="#ffc0e8";
+ ctx.lineWidth=3;
+
+ ctx.beginPath();
+ ctx.moveTo(0,-19);
+ ctx.lineTo(16,-5);
+ ctx.lineTo(10,14);
+ ctx.lineTo(0,20);
+ ctx.lineTo(-10,14);
+ ctx.lineTo(-16,-5);
+ ctx.closePath();
+ ctx.fill();
+ ctx.stroke();
+
+ ctx.shadowBlur=0;
+ ctx.fillStyle="#ffb8e4";
+ ctx.beginPath();
+ ctx.moveTo(-7,-5);
+ ctx.lineTo(0,-13);
+ ctx.lineTo(3,5);
+ ctx.closePath();
+ ctx.fill();
+
+ ctx.restore();
+}
+
 function drawObjects(){
  objects.forEach(o=>{
   if(o.type==="AIRBOMB"){
@@ -743,22 +793,15 @@ function drawObjects(){
    return;
   }
 
+  if(o.type==="RUBY"){
+   drawRuby(o);
+   return;
+  }
+
   ctx.save();
   ctx.translate(o.x,o.y);
 
-  if(o.type==="RUBY"){
-   ctx.fillStyle="#e72c78";
-   ctx.strokeStyle="#ffb3df";
-   ctx.lineWidth=2;
-   ctx.beginPath();
-   ctx.moveTo(0,-15);
-   ctx.lineTo(13,-3);
-   ctx.lineTo(0,15);
-   ctx.lineTo(-13,-3);
-   ctx.closePath();
-   ctx.fill();
-   ctx.stroke();
-  }else if(o.type==="LAVA"){
+  if(o.type==="LAVA"){
    ctx.fillStyle="#ff5314";
    ctx.beginPath();
    ctx.arc(0,0,14,0,Math.PI*2);
@@ -820,10 +863,13 @@ function drawStars(){
  ctx.save();
  ctx.setTransform(dpr,0,0,dpr,0,0);
 
- ctx.fillStyle="#07091c";
+ const gradient=ctx.createLinearGradient(0,0,0,H);
+ gradient.addColorStop(0,"#03051b");
+ gradient.addColorStop(1,"#25205c");
+ ctx.fillStyle=gradient;
  ctx.fillRect(0,0,W,H);
 
- stars.forEach((s,i)=>{
+ stars.forEach(s=>{
   const twinkle=.5+.5*Math.sin(Date.now()*.004+s.twinkle);
   ctx.globalAlpha=.35+twinkle*.65;
   ctx.fillStyle="#fff";
@@ -833,16 +879,44 @@ function drawStars(){
  });
 
  ctx.globalAlpha=1;
- ctx.fillStyle="#fff5a8";
- ctx.font="bold 17px Arial";
  ctx.textAlign="center";
- ctx.fillText("A CSILLAGOK KÖZÖTT...",W/2,35);
+ ctx.fillStyle="#fff5a8";
+ ctx.font="bold 20px Arial";
+ ctx.fillText("A CSILLAGOK KÖZÖTT...",W/2,38);
+
+ // A bábu a képernyő közepén repül felfelé.
+ ctx.translate(W/2,H*.63);
+ ctx.rotate(dummy.angle);
+
+ ctx.fillStyle="#272033";
+ ctx.fillRect(-18,22,13,35);
+ ctx.fillRect(5,22,13,35);
+
+ ctx.fillStyle="#783ab0";
+ ctx.strokeStyle="#35164f";
+ ctx.lineWidth=4;
+ ctx.fillRect(-27,-28,54,60);
+ ctx.strokeRect(-27,-28,54,60);
+
+ if(headLoaded){
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(0,-48,23,0,Math.PI*2);
+  ctx.clip();
+  ctx.drawImage(head,-23,-71,46,46);
+  ctx.restore();
+ }else{
+  ctx.fillStyle="#f1c19b";
+  ctx.beginPath();
+  ctx.arc(0,-48,22,0,Math.PI*2);
+  ctx.fill();
+ }
  ctx.restore();
 }
 
 function drawNukeExplosion(){
- const t=nukeTimer-1700;
- const progress=clamp(t/1000,0,1);
+ const t=nukeTimer-3500;
+ const progress=clamp(t/1200,0,1);
 
  ctx.save();
  ctx.setTransform(dpr,0,0,dpr,0,0);
@@ -850,7 +924,7 @@ function drawNukeExplosion(){
  ctx.fillStyle="#fff";
  ctx.fillRect(0,0,W,H);
 
- const radius=Math.max(W,H)*progress*1.1;
+ const radius=Math.max(W,H)*progress*1.35;
 
  const gradient=ctx.createRadialGradient(
   W/2,H/2,5,W/2,H/2,Math.max(20,radius)
@@ -868,8 +942,8 @@ function drawNukeExplosion(){
  ctx.strokeStyle="#fff7c2";
  ctx.lineWidth=7;
 
- for(let i=0;i<24;i++){
-  const a=i*Math.PI/12;
+ for(let i=0;i<32;i++){
+  const a=i*Math.PI/16;
   ctx.beginPath();
   ctx.moveTo(Math.cos(a)*20,Math.sin(a)*20);
   ctx.lineTo(Math.cos(a)*radius,Math.sin(a)*radius);
@@ -878,7 +952,9 @@ function drawNukeExplosion(){
 
  ctx.textAlign="center";
  ctx.fillStyle="white";
- ctx.font="bold 38px Arial";
+ ctx.font="bold 42px Arial";
+ ctx.shadowColor="#ff4c21";
+ ctx.shadowBlur=25;
  ctx.fillText("NUKE!",0,0);
  ctx.restore();
 }
@@ -913,7 +989,6 @@ function update(dt){
 
   dummy.x=clamp(dummy.x,50,WORLD-50);
 
-  // Láva: 0,5 sebzés másodpercenként.
   if(inLava(dummy.x)&&dummy.y>GROUND-110){
    lavaDamageTimer+=dt;
 
@@ -935,6 +1010,50 @@ function update(dt){
  updateAirAttack(dt);
 
  objects.forEach(o=>{
+  if(o.type==="RUBY"){
+   // A rubin kiszámíthatatlanul cikázik.
+   o.turnTimer-=dt;
+   if(o.turnTimer<=0){
+    o.vx=rand(-17,17);
+    o.vy=rand(-18,10);
+    o.turnTimer=rand(120,380);
+   }
+
+   o.vy+=.24;
+   o.x+=o.vx;
+   o.y+=o.vy;
+   o.rotation+=.13;
+   o.life--;
+
+   // A pálya szélein visszapattan.
+   if(o.x<25||o.x>WORLD-25){
+    o.vx*=-1;
+    o.x=clamp(o.x,25,WORLD-25);
+   }
+
+   // A földről is visszapattan, nem lehet csak úgy felvenni.
+   if(o.y>GROUND-22){
+    o.y=GROUND-22;
+    o.vy=-rand(11,19);
+    o.vx=rand(-18,18);
+    o.turnTimer=rand(100,250);
+    o.bounceCount++;
+   }
+
+   // Csak akkor kapod meg, ha tényleg elkapod.
+   const distance=Math.hypot(o.x-dummy.x,o.y-(dummy.y-15));
+
+   if(distance<43){
+    collectRuby(o);
+    o.life=0;
+   }
+
+   if(o.life<=0){
+    makeParticles(o.x,o.y,12,["#ff4bb7","#ffb7e5"],4);
+   }
+   return;
+  }
+
   o.vy+=o.type==="AIRBOMB"?.3:.35;
   o.x+=o.vx;
   o.y+=o.vy;
@@ -956,8 +1075,6 @@ function update(dt){
     dummy.spin+=rand(-.5,.5);
 
     addDamage(1);
-   }else if(o.type==="RUBY"){
-    collectRuby(o);
    }else{
     explode(o);
    }
@@ -1022,10 +1139,9 @@ function draw(){
  ctx.setTransform(dpr,0,0,dpr,0,0);
  ctx.clearRect(0,0,W,H);
 
- if(nukeActive&&nukeTimer<1700){
+ if(nukeActive&&nukeTimer<3500){
   drawStars();
-  drawDummy();
- }else if(nukeActive&&nukeTimer>=1700){
+ }else if(nukeActive&&nukeTimer>=3500){
   drawNukeExplosion();
  }else{
   ctx.translate(W/2-cameraX*zoom,H/2-cameraY*zoom);
