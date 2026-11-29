@@ -179,7 +179,6 @@ function impactEffect(x,y){
  });
 }
 
-/* Minden találat ugyanitt ad sebzést. */
 function addDamage(amount){
  if(ending||victory)return;
 
@@ -202,15 +201,11 @@ function startCharge(){
 function releaseCharge(){
  if(!charging)return;
  charging=false;
-
- // Egy ütés mindig pontosan 1 sebzés.
  punch(dummy.facing,Math.max(.15,power),true);
-
  power=0;
  updatePower();
 }
 
-/* Irányított ütés */
 function punch(direction,strength=.6,twoHands=false){
  if(ending||victory||airAttack)return;
  if(Date.now()-lastHit<260)return;
@@ -262,7 +257,6 @@ hitBtn.addEventListener("pointercancel",releaseCharge);
 
 document.getElementById("kickBtn").onclick=kick;
 
-/* A vászon két fele külön ütési irány. */
 canvas.addEventListener("pointerdown",e=>{
  if(ending||victory||airAttack)return;
 
@@ -291,37 +285,29 @@ addEventListener("keyup",e=>{
  if(e.code==="Space")releaseCharge();
 });
 
+/* A tárgyak a bábu lábához kerülnek. */
 function throwThing(type){
  if(ending||victory||airAttack)return;
 
+ const direction=dummy.facing||1;
+
  objects.push({
-  x:dummy.x+dummy.facing*45,
-  y:dummy.y-5,
-  vx:dummy.facing*rand(5,10),
-  vy:rand(-11,-6),
+  x:dummy.x+direction*25,
+  y:dummy.y+48,
+  vx:direction*rand(1,2),
+  vy:-rand(2,4),
   type,life:500
  });
- setStatus(type+" ELINDÍTVA!");
+
+ setStatus(type+" A LÁBHOZ DOBVA!");
 }
 
+/* A tárgyak csak kis helyi animációt okoznak. */
 function explode(o){
  impactEffect(o.x,o.y);
-
- const dx=dummy.x-o.x;
- const dy=dummy.y-o.y;
- const dist=Math.max(40,Math.hypot(dx,dy));
-
- if(dist<350){
-  const force=clamp(18-dist*.035,5,16);
-  dummy.vx+=dx/dist*force;
-  dummy.vy-=7;
-  dummy.spin+=rand(-.35,.35);
- }
-
  addDamage(1);
 }
 
-/* Légi támadás: minden bomba csak 1 sebzést ad. */
 function startAirAttack(){
  if(ending||victory||airAttack)return;
 
@@ -365,9 +351,9 @@ function updateAirAttack(dt){
   airAttack=false;
   setStatus("A LÉGI TÁMADÁS VÉGET ÉRT!");
  }
+
 }
 
-/* Csak 100 sebzésnél válik külön a bábu. */
 function beginEnding(){
  if(ending||victory)return;
 
@@ -531,7 +517,6 @@ function drawDummy(){
  ctx.translate(dummy.x,dummy.y);
  ctx.rotate(dummy.angle);
 
- // Lábak
  ctx.strokeStyle="#272033";
  ctx.lineWidth=11;
  ctx.lineCap="round";
@@ -546,7 +531,6 @@ function drawDummy(){
  ctx.fillRect(-29,50,22,10);
  ctx.fillRect(8,50,22,10);
 
- // Test
  ctx.fillStyle="#783ab0";
  ctx.strokeStyle="#35164f";
  ctx.lineWidth=4;
@@ -556,7 +540,6 @@ function drawDummy(){
  ctx.fillStyle="#d9a5ff";
  ctx.fillRect(-13,-12,26,8);
 
- // Fej
  if(headLoaded){
   ctx.save();
   ctx.beginPath();
@@ -796,16 +779,8 @@ function update(dt){
     makeParticles(o.x,GROUND-5,18,
      [o.color,"#fff","#ffe66a"],5);
    }else if(o.type==="AIRBOMB"){
+    // A légi bomba nem lökheti el a bábut.
     impactEffect(o.x,GROUND-10);
-
-    const dx=dummy.x-o.x;
-    const direction=dx===0?1:Math.sign(dx);
-
-    // A becsapódás meglöki és megpörgeti a bábut.
-    dummy.vx+=direction*rand(9,17);
-    dummy.vy-=rand(8,13);
-    dummy.spin+=rand(-.3,.3);
-
     addDamage(1);
    }else{
     explode(o);
