@@ -10,7 +10,7 @@
 body{margin:0;background:#171321;color:white;font-family:Arial,sans-serif;text-align:center;overflow:hidden}
 header{padding:9px;background:#281d36;font-weight:bold;font-size:20px}
 #game{display:block;width:100%;height:65vh;touch-action:manipulation}
-#hud{position:absolute;top:48px;left:10px;background:#171321cc;padding:10px;border-radius:10px;text-align:left;font-size:14px;pointer-events:none}
+#hud{position:absolute;top:48px;left:10px;background:#171321dd;padding:10px;border-radius:10px;text-align:left;font-size:14px;pointer-events:none}
 #controls{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;padding:9px;background:#211a2c}
 button{border:0;border-radius:9px;padding:11px 12px;background:#7142a0;color:white;font-weight:bold;font-size:12px;cursor:pointer}
 button:active{transform:scale(.94);background:#a76ad8}
@@ -44,7 +44,7 @@ button:active{transform:scale(.94);background:#a76ad8}
 </div>
 
 <div id="help">
- Koppints a pálya bal vagy jobb felére az irányított ütéshez • Szóköz / ÜTÉS: kétkezes ütés • R: rúgás • G: rubin • T: TNT
+ Koppints a pálya bal vagy jobb felére az irányított ütéshez • Szóköz: erősödő ütés • R: rúgás
 </div>
 
 <script>
@@ -132,21 +132,39 @@ function updatePower(){
 
 function makeParticles(x,y,count,colors,speed=5){
  for(let i=0;i<count;i++){
+  const a=rand(0,Math.PI*2);
+  const v=rand(1,speed);
   particles.push({
-   x,y,vx:rand(-speed,speed),vy:rand(-speed,speed),
-   life:rand(25,65),size:rand(3,8),
-   color:colors[Math.floor(Math.random()*colors.length)]
+   x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,
+   life:rand(25,65),maxLife:65,size:rand(3,8),
+   color:colors[Math.floor(Math.random()*colors.length)],
+   kind:"spark"
   });
  }
 }
 
-function sparks(x,y){
- makeParticles(x,y,20,
- ["#ffec70","#ff7b26","#fff1b2","#ff3e1f"],7);
+function smoke(x,y,count=12){
+ for(let i=0;i<count;i++){
+  particles.push({
+   x:x+rand(-12,12),y:y+rand(-8,8),
+   vx:rand(-1.5,1.5),vy:rand(-3,-.5),
+   life:rand(35,75),maxLife:75,size:rand(9,20),
+   color:["#555","#777","#999","#aaa"][Math.floor(Math.random()*4)],
+   kind:"smoke"
+  });
+ }
 }
 
-function smoke(x,y){
- makeParticles(x,y,12,["#777","#aaa","#555"],2);
+function impactEffect(x,y){
+ makeParticles(x,y,35,
+ ["#ffec70","#ff7b26","#fff1b2","#ff3e1f","#ffffff"],9);
+ smoke(x,y,17);
+
+ // Nagy, rövid fényvillanás
+ particles.push({
+  x,y,vx:0,vy:0,life:12,maxLife:12,
+  size:45,color:"#fff2a1",kind:"flash"
+ });
 }
 
 /* Minden támadás ezen keresztül ad sebzést. */
@@ -175,8 +193,8 @@ function releaseCharge(){
  updatePower();
 }
 
-/* Irányított ütés: -1 balra, +1 jobbra */
-function punch(direction,strength=0.6,twoHands=false){
+/* Irányított ütés */
+function punch(direction,strength=.6,twoHands=false){
  if(ending||victory||airAttack)return;
  if(Date.now()-lastHit<260)return;
 
@@ -190,15 +208,11 @@ function punch(direction,strength=0.6,twoHands=false){
  dummy.vy-=5+strength*8;
  dummy.spin+=direction*(.15+strength*.18);
 
- const amount=Math.max(1,Math.round(3+strength*5));
- addDamage(amount);
+ impactEffect(dummy.x+direction*35,dummy.y-10);
+ addDamage(Math.max(1,Math.round(3+strength*5)));
 
- sparks(dummy.x+direction*35,dummy.y-10);
-
- setStatus(twoHands?
-  "KÉTKEZES, ERŐS ÜTÉS! 👊":
-  (direction<0?"BAL OLDALI ÜTÉS! 👊":"JOBB OLDALI ÜTÉS! 👊")
- );
+ setStatus(twoHands?"KÉTKEZES, ERŐS ÜTÉS! 👊":
+ (direction<0?"BAL OLDALI ÜTÉS! 👊":"JOBB OLDALI ÜTÉS! 👊"));
 }
 
 function kick(){
@@ -212,7 +226,7 @@ function kick(){
  punchSide=direction;
  punchAnimation=1;
 
- sparks(dummy.x,dummy.y+20);
+ impactEffect(dummy.x+direction*30,dummy.y+20);
  addDamage(5);
  setStatus("RÚGÁS! 🦶");
 }
@@ -232,7 +246,7 @@ hitBtn.addEventListener("pointercancel",releaseCharge);
 
 document.getElementById("kickBtn").onclick=kick;
 
-/* A vászon bal és jobb fele külön ütési irány. */
+/* A pálya bal és jobb oldala külön ütési irány. */
 canvas.addEventListener("pointerdown",e=>{
  if(ending||victory||airAttack)return;
 
@@ -275,26 +289,24 @@ function throwThing(type){
 }
 
 function explode(o){
- const colors=o.type==="LAVA"?
- ["#ff4a12","#ffb52e","#fff078"]:
- ["#ffcf4c","#ff6b39","#fff4a8","#c68aff"];
-
- makeParticles(o.x,o.y,28,colors,8);
- smoke(o.x,o.y);
+ impactEffect(o.x,o.y);
 
  const dx=dummy.x-o.x;
  const dy=dummy.y-o.y;
  const dist=Math.max(40,Math.hypot(dx,dy));
 
- if(dist<300&&!ending){
-  dummy.vx+=dx/dist*12;
-  dummy.vy-=8;
+ if(dist<350){
+  // Látványos, de a bábu egyben marad.
+  const force=clamp(18-dist*.035,5,16);
+  dummy.vx+=dx/dist*force;
+  dummy.vy-=7;
+  dummy.spin+=rand(-.35,.35);
  }
 
  addDamage(o.type==="LAVA"?3:4);
 }
 
-/* Légi támadás: a bombák nem győznek automatikusan. */
+/* Légi támadás: minden becsapódás látványos, de nem győz automatikusan. */
 function startAirAttack(){
  if(ending||victory||airAttack)return;
 
@@ -381,8 +393,9 @@ function beginEnding(){
   });
  });
 
- makeParticles(dummy.x,dummy.y,40,
- ["#ffcf4c","#ff8c35","#d9a5ff","#fff"],7);
+ makeParticles(dummy.x,dummy.y,55,
+ ["#ffcf4c","#ff8c35","#d9a5ff","#fff"],8);
+ smoke(dummy.x,dummy.y,25);
 
  victoryTimer=0;
 }
@@ -554,20 +567,16 @@ function drawDummy(){
  ctx.restore();
 }
 
-/* A kéz iránya és mozgása az ütés irányához igazodik. */
 function drawHands(){
  ctx.save();
  ctx.setTransform(dpr,0,0,dpr,0,0);
 
  const y=H-24;
- const swing=punchAnimation*55;
 
  for(const x of [W*.28,W*.72]){
   const isPunching=(x<W/2&&punchSide<0)||(x>W/2&&punchSide>0);
-  const side=x<W/2?1:-1;
-
-  const handX=x+(isPunching?punchSide*swing:0);
-  const handY=y-(isPunching?swing*.22:0);
+  const handX=x+(isPunching?punchSide*punchAnimation*55:0);
+  const handY=y-(isPunching?punchAnimation*12:0);
 
   ctx.fillStyle="#d69c7b";
   ctx.strokeStyle="#754b3c";
@@ -692,11 +701,25 @@ function drawDebris(){
 
 function drawParticles(){
  particles.forEach(p=>{
-  ctx.globalAlpha=clamp(p.life/40,0,1);
-  ctx.fillStyle=p.color;
-  ctx.beginPath();
-  ctx.arc(p.x,p.y,p.size,0,Math.PI*2);
-  ctx.fill();
+  const alpha=clamp(p.life/p.maxLife,0,1);
+  ctx.globalAlpha=alpha;
+
+  if(p.kind==="smoke"){
+   ctx.fillStyle=p.color;
+   ctx.beginPath();
+   ctx.arc(p.x,p.y,p.size*(1+(1-alpha)*.7),0,Math.PI*2);
+   ctx.fill();
+  }else if(p.kind==="flash"){
+   ctx.fillStyle=p.color;
+   ctx.beginPath();
+   ctx.arc(p.x,p.y,p.size*alpha,0,Math.PI*2);
+   ctx.fill();
+  }else{
+   ctx.fillStyle=p.color;
+   ctx.beginPath();
+   ctx.arc(p.x,p.y,p.size*alpha,0,Math.PI*2);
+   ctx.fill();
+  }
  });
  ctx.globalAlpha=1;
 }
@@ -736,7 +759,7 @@ function update(dt){
 
    if(dummy.lavaTime%8===0){
     sparks(dummy.x,GROUND-5);
-    smoke(dummy.x,GROUND-20);
+    smoke(dummy.x,GROUND-20,5);
     dummy.vy-=2.2;
    }
    if(dummy.lavaTime%20===0){
@@ -763,11 +786,15 @@ function update(dt){
     makeParticles(o.x,GROUND-5,18,
     [o.color,"#fff","#ffe66a"],5);
    }else if(o.type==="AIRBOMB"){
-    makeParticles(o.x,GROUND-10,28,
-    ["#ffcf4c","#ff8c35","#777","#aaa"],7);
-    smoke(o.x,GROUND-10);
+    impactEffect(o.x,GROUND-10);
 
-    // Minden bombatalálat csak hozzáad a 45 sebzéshez.
+    // A becsapódás ereje meglöki a bábut, de egyben marad.
+    const dx=dummy.x-o.x;
+    const direction=dx===0?1:Math.sign(dx);
+    dummy.vx+=direction*rand(9,17);
+    dummy.vy-=rand(8,13);
+    dummy.spin+=rand(-.3,.3);
+
     addDamage(3);
    }else{
     explode(o);
@@ -781,7 +808,13 @@ function update(dt){
  particles.forEach(p=>{
   p.x+=p.vx;
   p.y+=p.vy;
-  p.vy+=.12;
+
+  if(p.kind==="smoke"){
+   p.vy-=.015;
+   p.size+=.04;
+  }else{
+   p.vy+=.12;
+  }
   p.life--;
  });
  particles=particles.filter(p=>p.life>0);
@@ -808,7 +841,8 @@ function update(dt){
   endingDelay-=dt;
   if(endingDelay<=0){
    airAttackEnding=false;
-   beginEnding();
+   // A légitámadás önmagában nem indítja el a szétesést.
+   setStatus("A LÉGI TÁMADÁS VÉGET ÉRT!");
   }
  }
 
