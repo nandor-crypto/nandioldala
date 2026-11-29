@@ -7,10 +7,7 @@
 <title>Giant Dummy Physics Arcade</title>
 <style>
 *{box-sizing:border-box}
-html,body{
-  margin:0;width:100%;height:100%;overflow:hidden;
-  background:#151323;color:white;font-family:Arial,sans-serif
-}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#151323;color:white;font-family:Arial,sans-serif}
 body{display:flex;flex-direction:column}
 h2{text-align:center;color:#c69aff;margin:5px;font-size:18px;flex-shrink:0}
 #game{display:block;width:100%;flex:1;min-height:0;background:#33314d;touch-action:none}
@@ -18,20 +15,11 @@ h2{text-align:center;color:#c69aff;margin:5px;font-size:18px;flex-shrink:0}
 #fill{height:100%;width:0%;background:linear-gradient(90deg,lime,orange,red)}
 #info{text-align:center;font-size:12px;margin:3px;min-height:15px;flex-shrink:0}
 .controls{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;padding:6px;background:#211b35;flex-shrink:0}
-button{
-  background:#7042a8;color:white;border:2px solid #c69aff;
-  border-radius:10px;padding:9px 2px;font-size:12px;font-weight:bold;cursor:pointer
-}
+button{background:#7042a8;color:white;border:2px solid #c69aff;border-radius:10px;padding:8px 2px;font-size:12px;font-weight:bold}
 button:active{background:#bd85ff}
-#help{
-  background:#211b35;border-top:1px solid #75549c;text-align:center;
-  padding:5px;font-size:10px;line-height:1.4;color:#e4d3ff;flex-shrink:0
-}
+#help{background:#211b35;border-top:1px solid #75549c;text-align:center;padding:5px;font-size:10px;line-height:1.4;color:#e4d3ff;flex-shrink:0}
 #help b{color:#d5aaff}
-@media(max-height:600px){
-  #help{font-size:9px;padding:2px}
-  button{padding:6px 2px}
-}
+@media(max-height:600px){#help{font-size:9px;padding:2px}button{padding:5px 2px}}
 </style>
 </head>
 <body>
@@ -39,25 +27,23 @@ button:active{background:#bd85ff}
 <h2>🎮 GIANT DUMMY PHYSICS</h2>
 <canvas id="game"></canvas>
 <div id="power"><div id="fill"></div></div>
-<div id="info">Tartsd nyomva az ütést, majd engedd el!</div>
+<div id="info">Üss, rúgj, és próbáld elérni a 35 találatot!</div>
 
 <div class="controls">
-  <button id="hit">👊 ÜTÉS</button>
-  <button id="kick">🦶 RÚGÁS</button>
-  <button id="dynamite">🧨 DINAMIT</button>
-  <button id="grenade">💣 GRÁNÁT</button>
-  <button id="ruby">💎 RUBIN</button>
-  <button id="tnt">📦 TNT</button>
-  <button id="lava">🌋 LÁVA</button>
-  <button id="reset">🔄 RESET</button>
+<button id="hit">👊 ÜTÉS</button>
+<button id="kick">🦶 RÚGÁS</button>
+<button id="dynamite">🧨 DINAMIT</button>
+<button id="grenade">💣 GRÁNÁT</button>
+<button id="ruby">💎 RUBIN</button>
+<button id="tnt">📦 TNT</button>
+<button id="lava">🌋 LÁVA</button>
+<button id="reset">🔄 RESET</button>
 </div>
 
 <div id="help">
-  <b>IRÁNYÍTÁS</b><br>
-  👊 ÜTÉS: egérrel vagy az ÜTÉS gombbal. | 🦶 RÚGÁS: R billentyű vagy RÚGÁS gomb.<br>
-  🧨 DINAMIT és 💣 GRÁNÁT: a bábu lábához kerülnek. | 📦 TNT: szintén a bábu mellé kerül.<br>
-  💎 RUBIN: rubin dobása. | 🌋 LÁVA: láva be/ki. | 🔄 RESET: újrakezdés.<br>
-  G: rubin | T: TNT | R: rúgás | Szóköz: ütés.
+<b>IRÁNYÍTÁS</b><br>
+ÜTÉS: egér vagy gomb | RÚGÁS: R vagy gomb | G: rubin | T: TNT | Szóköz: ütés<br>
+A festéklufi-zápor ritkán automatikusan érkezik. 35 találat után jön a győzelem!
 </div>
 
 <script>
@@ -67,13 +53,10 @@ const fill=document.getElementById("fill");
 const info=document.getElementById("info");
 
 let W=0,H=0,dpr=1;
-
 function resize(){
   dpr=window.devicePixelRatio||1;
-  W=canvas.clientWidth;
-  H=canvas.clientHeight;
-  canvas.width=W*dpr;
-  canvas.height=H*dpr;
+  W=canvas.clientWidth;H=canvas.clientHeight;
+  canvas.width=W*dpr;canvas.height=H*dpr;
   ctx.setTransform(dpr,0,0,dpr,0,0);
 }
 window.addEventListener("resize",resize);
@@ -81,296 +64,177 @@ resize();
 
 const gravity=.48;
 const worldWidth=6000;
-const LAVA_START=1800;
-const LAVA_END=2300;
+const LAVA_START=1800,LAVA_END=2300;
+const WIN_HITS=35;
 
-let dummy={
-  x:650,height:0,z:0,
-  vx:0,vy:0,vz:0,
-  angle:0,spin:0,size:65,
-  inLava:false,lavaTime:0,lavaBounce:0,
-  facing:1
-};
-
-let cameraX=0;
-let cameraY=0;
-let cameraZoom=1;
-let shake=0,shakeX=0,shakeY=0;
-
-let charging=false;
-let chargeStart=0;
-let power=0;
-let aimX=0,aimY=0;
-let hitCooldown=0;
-let kickCooldown=0;
-
-let objects=[];
-let particles=[];
-let smoke=[];
-let flashes=[];
-let lavaEnabled=true;
+let dummy={x:650,height:0,z:0,vx:0,vy:0,vz:0,angle:0,spin:0,facing:1,inLava:false,lavaTime:0};
+let cameraX=0,cameraY=0,cameraZoom=1,shake=0,shakeX=0,shakeY=0;
+let charging=false,chargeStart=0,power=0,aimX=0,aimY=0;
+let hitCooldown=0,kickCooldown=0;
+let objects=[],particles=[],smoke=[],flashes=[],pieces=[];
+let lavaEnabled=true,hitCount=0,won=false;
+let airTimer=60*25+Math.random()*60*20;
+let airWave=false,airWaveCount=0;
+let frame=0;
 
 const jokerImage=new Image();
 jokerImage.src="joker-head.jpg";
 
 function groundY(){return H-115;}
-
 function screenPosition(x,z,height){
-  return {
-    x:x-cameraX,
-    y:groundY()-height-z*.35-cameraY
-  };
+  return {x:x-cameraX,y:groundY()-height-z*.35-cameraY};
 }
 
-function worldScale(z){
-  return Math.max(.55,Math.min(1.7,1+z*.0015));
-}
-
-// HÁTTÉR ÉS BARNA TALAJ
+// HÁTTÉR
 function drawBackground(){
-  let gradient=ctx.createLinearGradient(0,0,0,H);
-  gradient.addColorStop(0,"#24233f");
-  gradient.addColorStop(1,"#77718b");
-  ctx.fillStyle=gradient;
-  ctx.fillRect(0,0,W,H);
+  let g=ctx.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,"#24233f");g.addColorStop(1,"#77718b");
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
 
-  // Távoli hegyek
   ctx.fillStyle="#39344f";
-  ctx.beginPath();
-  ctx.moveTo(0,H-200-cameraY);
-
-  for(let i=0;i<=W+100;i+=100){
+  ctx.beginPath();ctx.moveTo(0,H-200-cameraY);
+  for(let i=0;i<=W+100;i+=100)
     ctx.lineTo(i,H-200-cameraY-Math.sin((i+cameraX*.2)*.008)*55);
-  }
-  ctx.lineTo(W,H);
-  ctx.lineTo(0,H);
-  ctx.fill();
+  ctx.lineTo(W,H);ctx.lineTo(0,H);ctx.fill();
 
-  // Barna földréteg
-  let floorY=groundY()-cameraY;
-  ctx.fillStyle="#765039";
-  ctx.fillRect(0,floorY,W,H-floorY+200);
-
-  // Talaj felső rétege
-  ctx.fillStyle="#a4774d";
-  ctx.fillRect(0,floorY,W,13);
-
-  // Talajminták
-  ctx.strokeStyle="rgba(45,25,15,.3)";
-  ctx.lineWidth=2;
-
+  let fy=groundY()-cameraY;
+  ctx.fillStyle="#765039";ctx.fillRect(0,fy,W,H-fy+200);
+  ctx.fillStyle="#a4774d";ctx.fillRect(0,fy,W,13);
+  ctx.strokeStyle="rgba(45,25,15,.3)";ctx.lineWidth=2;
   for(let i=0;i<35;i++){
     let x=((i*95-cameraX*.7)%W+W)%W;
-    let y=floorY+25+(i%4)*19;
-    ctx.beginPath();
-    ctx.moveTo(x,y);
-    ctx.lineTo(x+35,y+7);
-    ctx.stroke();
+    ctx.beginPath();ctx.moveTo(x,fy+25+(i%4)*19);ctx.lineTo(x+35,fy+32+(i%4)*19);ctx.stroke();
   }
 
-  // Láva
   if(lavaEnabled){
-    let lavaX=LAVA_START-cameraX;
-    let lavaWidth=LAVA_END-LAVA_START;
-    let lavaY=groundY()-120-cameraY;
-
-    if(lavaX<W+100 && lavaX+lavaWidth>-100){
-      let lg=ctx.createLinearGradient(0,lavaY,0,lavaY+150);
-      lg.addColorStop(0,"#ffb326");
-      lg.addColorStop(.35,"#ed4808");
-      lg.addColorStop(1,"#5a1000");
-
-      ctx.fillStyle=lg;
-      ctx.fillRect(lavaX,lavaY,lavaWidth,170);
-
-      ctx.strokeStyle="#ffcc33";
-      ctx.lineWidth=5;
-      ctx.beginPath();
-
-      for(let i=0;i<=lavaWidth;i+=20){
-        let y=lavaY+Math.sin(i*.025+Date.now()*.003)*7;
-        if(i===0)ctx.moveTo(lavaX+i,y);
-        else ctx.lineTo(lavaX+i,y);
+    let lx=LAVA_START-cameraX,ly=groundY()-120-cameraY,lw=LAVA_END-LAVA_START;
+    if(lx<W+100&&lx+lw>-100){
+      let lg=ctx.createLinearGradient(0,ly,0,ly+170);
+      lg.addColorStop(0,"#ffb326");lg.addColorStop(.35,"#ed4808");lg.addColorStop(1,"#5a1000");
+      ctx.fillStyle=lg;ctx.fillRect(lx,ly,lw,170);
+      ctx.strokeStyle="#ffcc33";ctx.lineWidth=5;ctx.beginPath();
+      for(let i=0;i<=lw;i+=20){
+        let y=ly+Math.sin(i*.025+Date.now()*.003)*7;
+        if(i===0)ctx.moveTo(lx+i,y);else ctx.lineTo(lx+i,y);
       }
       ctx.stroke();
-
-      ctx.fillStyle="#ff8c17";
-      ctx.font="bold 20px Arial";
-      ctx.textAlign="center";
-      ctx.fillText("LÁVA",lavaX+lavaWidth/2,lavaY+85);
+      ctx.fillStyle="#ff8c17";ctx.font="bold 20px Arial";ctx.textAlign="center";
+      ctx.fillText("LÁVA",lx+lw/2,ly+85);
     }
   }
 }
 
-// BÁBU
+// BÁBU – A MÉRETE REPÜLÉS KÖZBEN IS VÁLTOZATLAN
 function drawDummy(){
   let p=screenPosition(dummy.x,dummy.z,dummy.height);
-  let s=dummy.size*worldScale(dummy.z);
-
-  // Árnyék
   ctx.save();
-  ctx.globalAlpha=Math.max(.12,1-dummy.height/550);
+  ctx.globalAlpha=Math.max(.12,1-dummy.height/700);
   ctx.fillStyle="#17121c";
   ctx.beginPath();
-  ctx.ellipse(
-    p.x,groundY()-cameraY-dummy.z*.35,
-    35+dummy.height*.045,9,0,0,Math.PI*2
-  );
+  ctx.ellipse(p.x,groundY()-cameraY-dummy.z*.35,38,9,0,0,Math.PI*2);
   ctx.fill();
   ctx.restore();
 
   ctx.save();
   ctx.translate(p.x,p.y);
   ctx.rotate(dummy.angle);
-  ctx.scale(s/65,s/65);
 
-  // Négyzetes test
-  ctx.fillStyle="#713db2";
-  ctx.fillRect(-32,-32,64,64);
-  ctx.strokeStyle="#24142f";
-  ctx.lineWidth=5;
-  ctx.strokeRect(-32,-32,64,64);
+  ctx.fillStyle="#713db2";ctx.fillRect(-32,-32,64,64);
+  ctx.strokeStyle="#24142f";ctx.lineWidth=5;ctx.strokeRect(-32,-32,64,64);
 
-  // Joker fej
-  ctx.save();
-  ctx.translate(0,-55);
-  ctx.fillStyle="white";
-  ctx.fillRect(-30,-30,60,60);
-  ctx.strokeStyle="#222";
-  ctx.lineWidth=4;
-  ctx.strokeRect(-30,-30,60,60);
-
-  if(jokerImage.complete && jokerImage.naturalWidth){
-    ctx.drawImage(jokerImage,-28,-28,56,56);
-  }else{
-    ctx.fillStyle="#b31d2b";
-    ctx.font="bold 15px Arial";
-    ctx.textAlign="center";
+  ctx.save();ctx.translate(0,-55);
+  ctx.fillStyle="white";ctx.fillRect(-30,-30,60,60);
+  ctx.strokeStyle="#222";ctx.lineWidth=4;ctx.strokeRect(-30,-30,60,60);
+  if(jokerImage.complete&&jokerImage.naturalWidth)ctx.drawImage(jokerImage,-28,-28,56,56);
+  else{
+    ctx.fillStyle="#b31d2b";ctx.font="bold 15px Arial";ctx.textAlign="center";
     ctx.fillText("JOKER",0,5);
   }
   ctx.restore();
 
-  // Karok
-  ctx.strokeStyle="#e6b18c";
-  ctx.lineWidth=12;
-  ctx.beginPath();
-  ctx.moveTo(-30,-15);
-  ctx.lineTo(-60,20);
-  ctx.moveTo(30,-15);
-  ctx.lineTo(60,20);
-  ctx.stroke();
+  ctx.strokeStyle="#e6b18c";ctx.lineWidth=12;
+  ctx.beginPath();ctx.moveTo(-30,-15);ctx.lineTo(-60,20);ctx.moveTo(30,-15);ctx.lineTo(60,20);ctx.stroke();
 
-  // Lábak
-  ctx.strokeStyle="#25223c";
-  ctx.lineWidth=14;
-  ctx.beginPath();
-  ctx.moveTo(-18,30);
-  ctx.lineTo(-25,75);
-  ctx.moveTo(18,30);
-  ctx.lineTo(25,75);
-  ctx.stroke();
-
+  ctx.strokeStyle="#25223c";ctx.lineWidth=14;
+  ctx.beginPath();ctx.moveTo(-18,30);ctx.lineTo(-25,75);ctx.moveTo(18,30);ctx.lineTo(25,75);ctx.stroke();
   ctx.restore();
 }
 
-// JÁTÉKOS KEZEI
 function drawHands(){
-  ctx.save();
-  ctx.fillStyle="#e7ae89";
-  ctx.strokeStyle="#55392f";
-  ctx.lineWidth=4;
-
-  ctx.beginPath();
-  ctx.roundRect(15,H-85,105,90,25);
-  ctx.fill();ctx.stroke();
-
-  ctx.beginPath();
-  ctx.roundRect(W-120,H-85,105,90,25);
-  ctx.fill();ctx.stroke();
-
+  ctx.save();ctx.fillStyle="#e7ae89";ctx.strokeStyle="#55392f";ctx.lineWidth=4;
+  ctx.beginPath();ctx.roundRect(15,H-85,105,90,25);ctx.fill();ctx.stroke();
+  ctx.beginPath();ctx.roundRect(W-120,H-85,105,90,25);ctx.fill();ctx.stroke();
   for(let i=0;i<3;i++){
-    ctx.beginPath();
-    ctx.roundRect(33+i*25,H-110,19,55,10);
-    ctx.fill();ctx.stroke();
-
-    ctx.beginPath();
-    ctx.roundRect(W-108+i*25,H-110,19,55,10);
-    ctx.fill();ctx.stroke();
+    ctx.beginPath();ctx.roundRect(33+i*25,H-110,19,55,10);ctx.fill();ctx.stroke();
+    ctx.beginPath();ctx.roundRect(W-108+i*25,H-110,19,55,10);ctx.fill();ctx.stroke();
   }
   ctx.restore();
 }
 
-// EFFEKT RÉSZECSKÉK
+// EFFEKTEK
 function makeSparks(x,y,count=35,big=false){
   for(let i=0;i<count;i++){
-    let a=Math.random()*Math.PI*2;
-    let speed=(big?5:2)+Math.random()*(big?19:10);
-    particles.push({
-      x,y,
-      vx:Math.cos(a)*speed,
-      vy:Math.sin(a)*speed-3,
-      life:30+Math.random()*35,
-      size:2+Math.random()*(big?8:5),
-      color:Math.random()>.5?"#ffae22":"#ff4b12"
-    });
+    let a=Math.random()*Math.PI*2,s=(big?5:2)+Math.random()*(big?19:10);
+    particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-3,
+      life:30+Math.random()*35,size:2+Math.random()*(big?8:5),
+      color:Math.random()>.5?"#ffae22":"#ff4b12"});
   }
 }
-
-function makeSmoke(x,y,count=18,big=false){
-  for(let i=0;i<count;i++){
-    smoke.push({
-      x:x+(Math.random()-.5)*(big?100:35),
-      y:y+(Math.random()-.5)*(big?70:25),
-      vx:(Math.random()-.5)*(big?4:2),
-      vy:-Math.random()*(big?4:2.5)-1,
-      size:(big?25:12)+Math.random()*(big?35:20),
-      life:60+Math.random()*60,
-      maxLife:120
-    });
-  }
+function makeSmoke(x,y,count=18){
+  for(let i=0;i<count;i++)smoke.push({
+    x:x+(Math.random()-.5)*60,y:y+(Math.random()-.5)*35,
+    vx:(Math.random()-.5)*3,vy:-Math.random()*3-1,
+    size:12+Math.random()*28,life:80,maxLife:80
+  });
 }
-
 function makeBubbles(x,y,count=8){
-  for(let i=0;i<count;i++){
-    particles.push({
-      x:x+(Math.random()-.5)*60,
-      y:y+Math.random()*12,
-      vx:(Math.random()-.5)*2,
-      vy:-2-Math.random()*4,
-      life:25+Math.random()*30,
-      size:4+Math.random()*10,
-      color:Math.random()>.5?"#ffdc48":"#ff6a13",
-      bubble:true
+  for(let i=0;i<count;i++)particles.push({
+    x:x+(Math.random()-.5)*60,y:y+Math.random()*12,
+    vx:(Math.random()-.5)*2,vy:-2-Math.random()*4,
+    life:25+Math.random()*30,size:4+Math.random()*10,
+    color:"#ffbd36",bubble:true
+  });
+}
+
+// FESTÉKLUFI – RITKA, AUTOMATIKUS ÉGI MEGLEPETÉS
+function startPaintRain(){
+  if(airWave||won)return;
+  airWave=true;airWaveCount=0;
+  info.textContent="🎨 FESTÉKLUFI-ZÁPOR! VIGYÁZZ!";
+  for(let i=0;i<12;i++){
+    let x=dummy.x-500+Math.random()*1000;
+    objects.push({
+      x,y:-100-Math.random()*500,
+      vx:(Math.random()-.5)*2,vy:2+Math.random()*2,
+      type:"PAINT",life:600,resting:false,exploded:false,
+      color=["#ff4fa3","#38d9ff","#ffe14a","#9b62ff","#5cff91"][Math.floor(Math.random()*5)]
     });
   }
 }
 
-// RAJZFILMES ROBBANÁS
+function paintSplat(o){
+  o.exploded=true;o.timer=0;
+  for(let i=0;i<18;i++){
+    let a=Math.random()*Math.PI*2,s=2+Math.random()*7;
+    particles.push({
+      x:o.x-cameraX,y:o.y-cameraY,
+      vx:Math.cos(a)*s,vy:Math.sin(a)*s,
+      life:35,size:4+Math.random()*8,color:o.color
+    });
+  }
+  airWaveCount++;
+}
+
+// JÁTÉKBELI ROBBANÁSI EFFEKT
 function explode(o,mega=false){
   if(o.exploded)return;
-
-  o.exploded=true;
-  o.timer=0;
-  o.mega=mega;
-
-  let x=o.x-cameraX;
-  let y=o.y-cameraY;
-  let scale=mega?3.5:1;
-
+  o.exploded=true;o.timer=0;o.mega=mega;
+  let x=o.x-cameraX,y=o.y-cameraY;
   makeSparks(x,y,mega?190:70,mega);
-  makeSmoke(x,y,mega?90:35,mega);
+  makeSmoke(x,y,mega?85:35);
+  flashes.push({x,y,radius:20,life:mega?65:35,maxLife:mega?65:35,scale:mega?3.5:1});
 
-  flashes.push({
-    x,y,radius:20,
-    life:mega?65:35,
-    maxLife:mega?65:35,
-    scale
-  });
-
-  // Játékbeli, rajzfilmes lökéshatás
-  let dx=dummy.x-o.x;
-  let distance=Math.abs(dx);
-
+  let dx=dummy.x-o.x,distance=Math.abs(dx);
   if(distance<(mega?1200:650)){
     let strength=1-distance/(mega?1200:650);
     dummy.vx+=(dx>=0?1:-1)*(mega?34:20)*strength;
@@ -378,378 +242,307 @@ function explode(o,mega=false){
     dummy.height+=mega?55:20;
     dummy.spin+=(Math.random()-.5)*(mega?1.5:.6);
   }
-
   shake=mega?38:18;
-  info.textContent=mega
-    ?"🌋💥 ULTRA LÁVA ROBBANÁS!"
-    :"💥 RAJZFILMES ROBBANÁS!";
+  info.textContent=mega?"🌋💥 ULTRA LÁVA EFFEKT!":"💥 LÁTVÁNYOS ROBBANÁS!";
 }
 
-// TÁRGYAK DOBÁSA – A BÁBU LÁBÁHOZ
 function throwObject(type){
-  let footY=groundY()-cameraY-8;
-
   objects.push({
     x:dummy.x+dummy.facing*38,
     y:groundY()-12,
     vx:type==="RUBIN"?dummy.facing*7:dummy.facing*1.5,
     vy:type==="RUBIN"?-9:-2,
-    type,
-    life:700,
-    timer:0,
-    exploded:false,
-    resting:false
+    type,life:700,timer:0,exploded:false,resting:false
   });
-
   info.textContent=type+" a bábu lábához került!";
 }
 
-// TÁRGYAK RAJZOLÁSA ÉS MOZGATÁSA
 function drawObjects(){
   for(let o of objects){
     if(o.exploded){
       o.timer++;
-      let radius=o.timer*(o.mega?25:12);
-
-      ctx.beginPath();
-      ctx.arc(o.x-cameraX,o.y-cameraY,radius,0,Math.PI*2);
-      ctx.fillStyle=`rgba(255,100,10,${Math.max(0,.5-o.timer/(o.mega?100:65))})`;
-      ctx.fill();
-
-      ctx.beginPath();
-      ctx.arc(o.x-cameraX,o.y-cameraY,radius*.55,0,Math.PI*2);
-      ctx.fillStyle=`rgba(255,230,80,${Math.max(0,.6-o.timer/(o.mega?85:50))})`;
-      ctx.fill();
-
-      if(o.timer>(o.mega?90:45))o.life=0;
+      if(o.type==="PAINT"){
+        if(o.timer>20)o.life=0;
+      }else{
+        let r=o.timer*(o.mega?25:12);
+        ctx.beginPath();ctx.arc(o.x-cameraX,o.y-cameraY,r,0,Math.PI*2);
+        ctx.fillStyle=`rgba(255,100,10,${Math.max(0,.5-o.timer/(o.mega?100:65))})`;ctx.fill();
+        ctx.beginPath();ctx.arc(o.x-cameraX,o.y-cameraY,r*.55,0,Math.PI*2);
+        ctx.fillStyle=`rgba(255,230,80,${Math.max(0,.6-o.timer/(o.mega?85:50))})`;ctx.fill();
+        if(o.timer>(o.mega?90:45))o.life=0;
+      }
       continue;
     }
 
-    if(!o.resting){
-      o.x+=o.vx;
-      o.y+=o.vy;
-      o.vy+=gravity;
+    o.x+=o.vx;o.y+=o.vy;
+    if(o.type!=="PAINT")o.vy+=gravity*.7;
 
-      if(o.y>=groundY()-12){
-        o.y=groundY()-12;
-        o.vy=0;
-        o.vx*=.55;
-        o.resting=true;
+    if(o.type==="PAINT"){
+      if(o.y>groundY()-cameraY-10){
+        paintSplat(o);
       }
+    }else if(o.y>=groundY()-12){
+      o.y=groundY()-12;o.vy=0;o.vx*=.55;o.resting=true;
     }
 
-    // Ha dinamit vagy TNT a lávába kerül: extra nagy robbanás
-    let inLava =
-      lavaEnabled &&
-      o.x>LAVA_START &&
-      o.x<LAVA_END &&
-      o.y>=groundY()-125;
-
-    if(inLava && (o.type==="DINAMIT" || o.type==="TNT")){
-      explode(o,true);
-      makeBubbles(o.x-cameraX,groundY()-cameraY-110,35);
+    let lavaHit=lavaEnabled&&o.x>LAVA_START&&o.x<LAVA_END&&o.y>=groundY()-125;
+    if(lavaHit&&(o.type==="DINAMIT"||o.type==="TNT"||o.type==="GRÁNÁT")){
+      explode(o,true);makeBubbles(o.x-cameraX,groundY()-cameraY-110,35);
     }else if(o.type==="TNT"){
-      o.timer++;
-      if(o.timer>120)explode(o,false);
-    }else if((o.type==="DINAMIT" || o.type==="GRÁNÁT") && o.resting){
-      o.timer++;
-      if(o.timer>(o.type==="GRÁNÁT"?65:45))explode(o,false);
+      o.timer++;if(o.timer>120)explode(o);
+    }else if((o.type==="DINAMIT"||o.type==="GRÁNÁT")&&o.resting){
+      o.timer++;if(o.timer>55)explode(o);
     }
 
-    let x=o.x-cameraX;
-    let y=o.y-cameraY;
-
-    ctx.font="38px Arial";
-    ctx.textAlign="center";
-    ctx.fillText(
-      o.type==="DINAMIT"?"🧨":
-      o.type==="GRÁNÁT"?"💣":
-      o.type==="TNT"?"📦":"💎",
-      x,y
-    );
-
+    if(o.type==="PAINT"){
+      ctx.fillStyle=o.color;
+      ctx.beginPath();ctx.ellipse(o.x-cameraX,o.y-cameraY,14,19,0,0,Math.PI*2);ctx.fill();
+    }else{
+      ctx.font="38px Arial";ctx.textAlign="center";
+      ctx.fillText(o.type==="DINAMIT"?"🧨":o.type==="GRÁNÁT"?"💣":o.type==="TNT"?"📦":"💎",o.x-cameraX,o.y-cameraY);
+    }
     o.life--;
   }
-
   objects=objects.filter(o=>o.life>0);
+
+  if(airWave&&airWaveCount>=12)airWave=false;
+}
+
+// DARABOK
+function breakDummy(){
+  if(won)return;
+  won=true;
+  let p=screenPosition(dummy.x,dummy.z,dummy.height);
+  for(let i=0;i<12;i++){
+    let a=Math.random()*Math.PI*2,s=3+Math.random()*10;
+    pieces.push({
+      x:p.x+(Math.random()-.5)*45,
+      y:p.y+(Math.random()-.5)*70,
+      vx:Math.cos(a)*s,vy:Math.sin(a)*s-5,
+      rot:Math.random()*6,spin:(Math.random()-.5)*.3,
+      size:12+Math.random()*24,
+      color=["#713db2","#e6b18c","#25223c","#b31d2b","#f4f0e9"][i%5],
+      life:220
+    });
+  }
+  makeSparks(p.x,p.y,100,true);
+  makeSmoke(p.x,p.y,35);
+  shake=22;
+  info.textContent="🏆 GRATULÁLOK, TE VAGY A LEGJOBB POFOZÓ-MANÓ!";
+}
+
+function drawPieces(){
+  for(let p of pieces){
+    p.x+=p.vx;p.y+=p.vy;p.vy+=.25;p.rot+=p.spin;p.life--;
+    ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot);
+    ctx.globalAlpha=Math.min(1,p.life/45);
+    ctx.fillStyle=p.color;ctx.fillRect(-p.size/2,-p.size/2,p.size,p.size);
+    ctx.restore();
+  }
+  pieces=pieces.filter(p=>p.life>0);
 }
 
 // RÉSZECSKÉK
 function drawParticles(){
   for(let p of particles){
-    p.x+=p.vx;
-    p.y+=p.vy;
-
-    if(p.bubble){
-      p.vy-=.025;
-      p.size*=.99;
-    }else{
-      p.vy+=.18;
-    }
-
+    p.x+=p.vx;p.y+=p.vy;
+    if(p.bubble)p.vy-=.025;else p.vy+=.18;
     p.life--;
     ctx.globalAlpha=Math.max(0,p.life/45);
     ctx.fillStyle=p.color;
-
     if(p.bubble){
-      ctx.beginPath();
-      ctx.arc(p.x,p.y,p.size,0,Math.PI*2);
-      ctx.fill();
-    }else{
-      ctx.fillRect(p.x,p.y,p.size,p.size);
-    }
+      ctx.beginPath();ctx.arc(p.x,p.y,p.size,0,Math.PI*2);ctx.fill();
+    }else ctx.fillRect(p.x,p.y,p.size,p.size);
   }
   ctx.globalAlpha=1;
   particles=particles.filter(p=>p.life>0);
 }
-
-// FÜST
 function drawSmoke(){
   for(let s of smoke){
-    s.x+=s.vx;
-    s.y+=s.vy;
-    s.size+=.15;
-    s.life--;
-
+    s.x+=s.vx;s.y+=s.vy;s.size+=.15;s.life--;
     ctx.globalAlpha=Math.max(0,s.life/s.maxLife*.55);
     ctx.fillStyle="#514d52";
-    ctx.beginPath();
-    ctx.arc(s.x,s.y,s.size,0,Math.PI*2);
-    ctx.fill();
+    ctx.beginPath();ctx.arc(s.x,s.y,s.size,0,Math.PI*2);ctx.fill();
   }
-  ctx.globalAlpha=1;
-  smoke=smoke.filter(s=>s.life>0);
+  ctx.globalAlpha=1;smoke=smoke.filter(s=>s.life>0);
 }
-
-// FÉNYVILLANÁS
 function drawFlashes(){
   for(let f of flashes){
-    f.radius+=f.scale?8*f.scale:8;
-    f.life--;
-
-    ctx.beginPath();
-    ctx.arc(f.x,f.y,f.radius,0,Math.PI*2);
-    ctx.fillStyle=`rgba(255,190,40,${f.life/f.maxLife*.3})`;
-    ctx.fill();
+    f.radius+=8*f.scale;f.life--;
+    ctx.beginPath();ctx.arc(f.x,f.y,f.radius,0,Math.PI*2);
+    ctx.fillStyle=`rgba(255,190,40,${f.life/f.maxLife*.3})`;ctx.fill();
   }
   flashes=flashes.filter(f=>f.life>0);
 }
 
 // ÜTÉS
 function startHit(x,y){
-  if(charging)return;
-  if(hitCooldown>0){
-    info.textContent="⏳ Egy pillanat, még nem tudsz ütni!";
-    return;
-  }
-  charging=true;
-  chargeStart=Date.now();
-  aimX=x;
-  aimY=y;
+  if(won||charging)return;
+  if(hitCooldown>0){info.textContent="⏳ Egy pillanat!";return;}
+  charging=true;chargeStart=Date.now();aimX=x;aimY=y;
 }
-
 function hit(){
-  if(!charging)return;
-
+  if(!charging||won)return;
   charging=false;
   power=Math.min((Date.now()-chargeStart)/20,100);
-  fill.style.width="0%";
-  hitCooldown=25;
+  fill.style.width="0%";hitCooldown=25;
 
-  if(Math.random()<.13){
-    info.textContent="💨 Melléütés! Most nem találta el!";
-    makeSparks(dummy.x-cameraX,groundY()-60-cameraY,8);
+  if(Math.random()<.1){
+    info.textContent="💨 Melléütés!";
     return;
   }
-
   let p=screenPosition(dummy.x,dummy.z,dummy.height);
-  let direction=aimX>p.x?1:-1;
-  let front=aimY<p.y-10;
-
-  dummy.facing=direction;
-
-  if(front){
-    dummy.vx=direction*(4+power*.09);
+  let dir=aimX>p.x?1:-1;
+  dummy.facing=dir;
+  if(aimY<p.y-10){
+    dummy.vx=dir*(4+power*.09);
     dummy.vy=12+power*.22;
     dummy.vz=(aimY<p.y-80?1:-1)*(9+power*.12);
   }else{
-    dummy.vx=direction*(8+power*.23);
+    dummy.vx=dir*(8+power*.23);
     dummy.vy=8+power*.18;
     dummy.vz=(Math.random()-.5)*4;
   }
-
-  dummy.spin=direction*(.12+power*.008);
+  dummy.spin=dir*(.12+power*.008);
+  hitCount++;
   makeSparks(dummy.x-cameraX,groundY()-60-cameraY,20);
   shake=5;
-  info.textContent="👊 ÜTÉS! ERŐ: "+Math.round(power)+"%";
+  checkWin();
+  info.textContent="👊 ÜTÉS! TALÁLATOK: "+hitCount+"/"+WIN_HITS;
 }
 
-// RÚGÁS R BILLENTYŰVEL
+// RÚGÁS
 function kick(){
-  if(kickCooldown>0){
-    info.textContent="⏳ A rúgás még töltődik!";
-    return;
-  }
-
+  if(won)return;
+  if(kickCooldown>0){info.textContent="⏳ A rúgás még töltődik!";return;}
   kickCooldown=35;
-  let direction=dummy.facing;
-
-  dummy.vx=direction*19;
-  dummy.vy=13;
-  dummy.vz+=2;
-  dummy.spin+=direction*.38;
-
-  makeSparks(
-    dummy.x+direction*35-cameraX,
-    groundY()-45-cameraY,
-    24
-  );
-
+  let dir=dummy.facing;
+  dummy.vx=dir*19;dummy.vy=13;dummy.vz+=2;dummy.spin+=dir*.38;
+  hitCount++;
+  makeSparks(dummy.x+dir*35-cameraX,groundY()-45-cameraY,24);
   shake=8;
-  info.textContent="🦶 RÚGÁS! A BÁBU ELREPÜL!";
+  checkWin();
+  info.textContent="🦶 RÚGÁS! TALÁLATOK: "+hitCount+"/"+WIN_HITS;
+}
+
+function checkWin(){
+  if(hitCount>=WIN_HITS)breakDummy();
 }
 
 // FIZIKA
 function physics(){
   if(hitCooldown>0)hitCooldown--;
   if(kickCooldown>0)kickCooldown--;
+  if(won)return;
 
   dummy.x+=dummy.vx;
   dummy.height+=dummy.vy;
   dummy.z+=dummy.vz;
-
   dummy.vy-=gravity;
-  dummy.vz*=.98;
-  dummy.vx*=.995;
+  dummy.vz*=.98;dummy.vx*=.995;
+  dummy.angle+=dummy.spin;dummy.spin*=.993;
 
-  dummy.angle+=dummy.spin;
-  dummy.spin*=.993;
-
-  // LÁVA
-  let touchingLava=
-    lavaEnabled &&
-    dummy.x>LAVA_START &&
-    dummy.x<LAVA_END &&
-    dummy.height<30;
-
-  if(touchingLava){
+  let touching=lavaEnabled&&dummy.x>LAVA_START&&dummy.x<LAVA_END&&dummy.height<30;
+  if(touching){
     if(!dummy.inLava){
-      dummy.inLava=true;
-      dummy.lavaTime=0;
-
+      dummy.inLava=true;dummy.lavaTime=0;
       makeBubbles(dummy.x-cameraX,groundY()-cameraY-105,20);
       makeSparks(dummy.x-cameraX,groundY()-cameraY-90,25);
-      shake=8;
-      info.textContent="🌋 CSOBBANÁS! A BÁBU A LÁVÁBAN VAN!";
+      shake=8;info.textContent="🌋 CSOBBANÁS! LÁVÁBAN UGRÁL!";
     }
-
     dummy.lavaTime++;
-    dummy.lavaBounce=Math.abs(Math.sin(dummy.lavaTime*.16))*24;
-    dummy.height=dummy.lavaBounce;
-    dummy.vx*=.94;
-    dummy.vy=0;
-    dummy.vz*=.96;
-
-    if(dummy.lavaTime%12===0){
-      makeBubbles(dummy.x-cameraX,groundY()-cameraY-105,5);
-    }
-
-    if(dummy.lavaTime%20===0){
-      makeSmoke(dummy.x-cameraX,groundY()-cameraY-95,4);
-      makeSparks(dummy.x-cameraX,groundY()-cameraY-100,5);
-    }
+    dummy.height=Math.abs(Math.sin(dummy.lavaTime*.16))*24;
+    dummy.vx*=.94;dummy.vy=0;dummy.vz*=.96;
+    if(dummy.lavaTime%12===0)makeBubbles(dummy.x-cameraX,groundY()-cameraY-105,5);
+    if(dummy.lavaTime%20===0)makeSmoke(dummy.x-cameraX,groundY()-cameraY-95,4);
   }else{
     if(dummy.inLava){
-      dummy.inLava=false;
-      dummy.lavaTime=0;
-      dummy.lavaBounce=0;
-      dummy.vy=9;
-      info.textContent="✨ A BÁBU KIUGROTT A LÁVÁBÓL!";
+      dummy.inLava=false;dummy.lavaTime=0;dummy.vy=9;
     }
-
     if(dummy.height<0){
       dummy.height=0;
-
       if(Math.abs(dummy.vy)>3){
-        dummy.vy=Math.abs(dummy.vy)*.55;
-        dummy.vx*=.82;
-        dummy.spin*=.8;
+        dummy.vy=Math.abs(dummy.vy)*.55;dummy.vx*=.82;dummy.spin*=.8;
         makeSparks(dummy.x-cameraX,groundY()-cameraY,5);
       }else{
-        dummy.vy=0;
-        dummy.vx*=.94;
-        dummy.spin*=.9;
+        dummy.vy=0;dummy.vx*=.94;dummy.spin*=.9;
       }
     }
   }
 
-  if(dummy.x<40){
-    dummy.x=40;
-    dummy.vx*=-.5;
-  }
-  if(dummy.x>worldWidth-40){
-    dummy.x=worldWidth-40;
-    dummy.vx*=-.5;
-  }
-
+  if(dummy.x<40){dummy.x=40;dummy.vx*=-.5;}
+  if(dummy.x>worldWidth-40){dummy.x=worldWidth-40;dummy.vx*=-.5;}
   dummy.z=Math.max(-700,Math.min(700,dummy.z));
-
   if(Math.abs(dummy.vx)<.02)dummy.vx=0;
   if(Math.abs(dummy.spin)<.001)dummy.spin=0;
 }
 
-// OKOS KAMERA – A TELJES BÁBUT PRÓBÁLJA LÁTHATÓAN TARTANI
+// KAMERA – A TELJES BÁBUT KÖVETI
 function updateCamera(){
-  // Vízszintes követés
   let targetX=dummy.x-W*.5;
   cameraX+=(targetX-cameraX)*.065;
 
-  // Függőleges követés: lefelé és felfelé is követi
-  let dummyWorldY=groundY()-dummy.height-dummy.z*.35;
-  let targetY=dummyWorldY-H*.53;
+  let targetY=groundY()-dummy.height-dummy.z*.35-H*.52;
   cameraY+=(targetY-cameraY)*.075;
 
-  // A teljes bábu méretéhez igazított zoom
-  let movement=
-    Math.abs(dummy.vx)*.012+
-    Math.abs(dummy.vz)*.018+
-    dummy.height*.00045+
+  let movement=Math.abs(dummy.vx)*.012+
+    Math.abs(dummy.vz)*.018+dummy.height*.00045+
     Math.abs(dummy.z)*.00035;
 
-  let zoomTarget=1.08-movement;
-  zoomTarget=Math.max(.48,Math.min(1.08,zoomTarget));
-
-  // Nagyon gyors vagy távoli mozgásnál még jobban távolít
-  if(Math.abs(dummy.vx)>22 || dummy.height>700 || Math.abs(dummy.z)>450){
+  let zoomTarget=Math.max(.48,Math.min(1.08,1.08-movement));
+  if(dummy.height>700||Math.abs(dummy.z)>450||Math.abs(dummy.vx)>22)
     zoomTarget=Math.min(zoomTarget,.62);
-  }
-
-  if(dummy.inLava)zoomTarget=.92;
-
   cameraZoom+=(zoomTarget-cameraZoom)*.04;
 
   if(shake>0){
     shakeX=(Math.random()-.5)*shake;
     shakeY=(Math.random()-.5)*shake;
     shake*=.88;
-  }else{
-    shakeX=0;
-    shakeY=0;
-  }
+  }else{shakeX=0;shakeY=0;}
 
   cameraX=Math.max(0,Math.min(worldWidth-W/cameraZoom,cameraX));
 }
 
+// GYŐZELMI FELIRAT
+function drawVictory(){
+  if(!won)return;
+  ctx.save();
+  ctx.fillStyle="rgba(15,8,35,.78)";
+  ctx.fillRect(0,0,W,H);
+  ctx.textAlign="center";
+  ctx.fillStyle="#ffe45e";
+  ctx.font="bold 25px Arial";
+  ctx.fillText("🏆 GRATULÁLOK! 🏆",W/2,H*.35);
+  ctx.fillStyle="white";
+  ctx.font="bold 19px Arial";
+  ctx.fillText("TE VAGY A LEGJOBB",W/2,H*.45);
+  ctx.fillText("POFOZÓ-MANÓ!",W/2,H*.52);
+  ctx.font="16px Arial";
+  ctx.fillStyle="#d9b7ff";
+  ctx.fillText("Nyomd meg a RESET gombot az új játékhoz!",W/2,H*.63);
+  ctx.restore();
+}
+
 // FŐ CIKLUS
 function update(){
+  frame++;
+
+  if(!won){
+    // Ritka, automatikus festéklufi-zápor
+    airTimer--;
+    if(airTimer<=0){
+      startPaintRain();
+      airTimer=60*35+Math.random()*60*35;
+    }
+    physics();
+  }
+
   if(charging){
     power=Math.min((Date.now()-chargeStart)/20,100);
     fill.style.width=power+"%";
   }
 
-  physics();
   updateCamera();
-
   ctx.clearRect(0,0,W,H);
 
   ctx.save();
@@ -759,127 +552,75 @@ function update(){
 
   drawBackground();
   drawObjects();
-  drawDummy();
+  if(!won)drawDummy();
+  drawPieces();
   drawParticles();
   drawSmoke();
   drawFlashes();
 
   ctx.restore();
-
   drawHands();
+  drawVictory();
+
   requestAnimationFrame(update);
 }
 
 // EGÉR
 function getPointer(e){
   const r=canvas.getBoundingClientRect();
-  return {x:e.clientX-r.left,y:e.clientY-r.top};
+  return{x:e.clientX-r.left,y:e.clientY-r.top};
 }
-
 canvas.addEventListener("contextmenu",e=>e.preventDefault());
-
 canvas.addEventListener("pointerdown",e=>{
-  if(e.button===2){
-    throwObject("RUBIN");
-    return;
-  }
-  if(e.button===0){
-    const p=getPointer(e);
-    startHit(p.x,p.y);
-  }
+  if(e.button===2){throwObject("RUBIN");return;}
+  if(e.button===0){let p=getPointer(e);startHit(p.x,p.y);}
 });
+window.addEventListener("pointerup",e=>{if(e.button===0)hit();});
 
-window.addEventListener("pointerup",e=>{
-  if(e.button===0)hit();
-});
-
-// ÜTÉS GOMB
+// GOMBOK
 const hitButton=document.getElementById("hit");
 hitButton.addEventListener("pointerdown",e=>{
-  e.preventDefault();
-  hitButton.setPointerCapture(e.pointerId);
-  startHit(W/2,H/2);
+  e.preventDefault();hitButton.setPointerCapture(e.pointerId);startHit(W/2,H/2);
 });
-hitButton.addEventListener("pointerup",e=>{
-  e.preventDefault();
-  hit();
-});
+hitButton.addEventListener("pointerup",e=>{e.preventDefault();hit();});
 hitButton.addEventListener("pointercancel",hit);
 
-// RÚGÁS GOMB
 document.getElementById("kick").onclick=kick;
-
-// TÁRGY GOMBOK
 document.getElementById("dynamite").onclick=()=>throwObject("DINAMIT");
 document.getElementById("grenade").onclick=()=>throwObject("GRÁNÁT");
 document.getElementById("ruby").onclick=()=>throwObject("RUBIN");
 document.getElementById("tnt").onclick=()=>throwObject("TNT");
 
-// LÁVA
 document.getElementById("lava").onclick=()=>{
   lavaEnabled=!lavaEnabled;
-
-  if(!lavaEnabled && dummy.inLava){
-    dummy.inLava=false;
-    dummy.vy=9;
-  }
-
+  if(!lavaEnabled&&dummy.inLava){dummy.inLava=false;dummy.vy=9;}
   info.textContent=lavaEnabled?"🌋 LÁVA BEKAPCSOLVA":"LÁVA KIKAPCSOLVA";
 };
 
 // RESET
 document.getElementById("reset").onclick=()=>{
-  dummy.x=650;
-  dummy.height=0;
-  dummy.z=0;
-  dummy.vx=0;
-  dummy.vy=0;
-  dummy.vz=0;
-  dummy.angle=0;
-  dummy.spin=0;
-  dummy.inLava=false;
-  dummy.lavaTime=0;
-  dummy.lavaBounce=0;
-  dummy.facing=1;
-
-  cameraX=0;
-  cameraY=0;
-  cameraZoom=1;
-  shake=0;
-
-  objects=[];
-  particles=[];
-  smoke=[];
-  flashes=[];
-
-  charging=false;
-  power=0;
-  hitCooldown=0;
-  kickCooldown=0;
+  dummy={x:650,height:0,z:0,vx:0,vy:0,vz:0,angle:0,spin:0,facing:1,inLava:false,lavaTime:0};
+  cameraX=0;cameraY=0;cameraZoom=1;shake=0;
+  objects=[];particles=[];smoke=[];flashes=[];pieces=[];
+  charging=false;power=0;hitCooldown=0;kickCooldown=0;
+  hitCount=0;won=false;airWave=false;
+  airTimer=60*25+Math.random()*60*20;
   fill.style.width="0%";
-
-  info.textContent="Új játék!";
+  info.textContent="Új játék! Próbáld elérni a 35 találatot!";
 };
 
 // BILLENTYŰK
 window.addEventListener("keydown",e=>{
   if(e.repeat)return;
-
   if(e.key.toLowerCase()==="g")throwObject("RUBIN");
   if(e.key.toLowerCase()==="t")throwObject("TNT");
   if(e.key.toLowerCase()==="r")kick();
-
-  if(e.code==="Space"){
-    e.preventDefault();
-    startHit(W/2,H/2);
-  }
+  if(e.code==="Space"){e.preventDefault();startHit(W/2,H/2);}
 });
-
 window.addEventListener("keyup",e=>{
   if(e.code==="Space")hit();
 });
 
-// INDÍTÁS
 resize();
 update();
 </script>
