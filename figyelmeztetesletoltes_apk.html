@@ -1,0 +1,154 @@
+
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Rezgésfigyelő APK</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    background: linear-gradient(145deg, #10131c, #202b3c);
+    color: white;
+    font-family: Arial, sans-serif;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+}
+
+.container {
+    width: 100%;
+    max-width: 420px;
+    text-align: center;
+    padding: 30px 22px;
+    background: #1b2230;
+    border: 1px solid #343e50;
+    border-radius: 25px;
+    box-shadow: 0 15px 50px #0007;
+}
+
+.phone {
+    width: 115px;
+    height: 190px;
+    border: 5px solid #687386;
+    border-radius: 24px;
+    margin: 0 auto 25px;
+    background: #101923;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 0 30px #20c87833;
+}
+
+.phone::before {
+    content: "";
+    position: absolute;
+    top: 8px;
+    width: 35px;
+    height: 5px;
+    border-radius: 10px;
+    background: #687386;
+}
+
+.phone-icon {
+    font-size: 55px;
+}
+
+h1 {
+    font-size: 27px;
+    margin-bottom: 10px;
+}
+
+.description {
+    color: #aab4c4;
+    font-size: 15px;
+    line-height: 1.6;
+    margin-bottom: 25px;
+}
+
+.features {
+    background: #111925;
+    border-radius: 15px;
+    padding: 16px;
+    text-align: left;
+    margin-bottom: 25px;
+}
+
+.features p {
+    margin: 10px 0;
+    font-size: 14px;
+}
+
+.download {
+    display: block;
+    width: 100%;
+    padding: 17px;
+    border-radius: 14px;
+    background: #20c878;
+    color: #061b11;
+    text-decoration: none;
+    font-size: 17px;
+    font-weight: bold;
+    transition: .2s;
+}
+
+.download:hover {
+    background: #36e895;
+    transform: translateY(-2px);
+}
+
+.version {
+    margin-top: 20px;
+    font-size: 12px;
+    color: #8491a4;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <div class="phone">
+        <div class="phone-icon">📳</div>
+    </div>
+
+    <h1>Rezgésfigyelő</h1>
+
+    <div class="description">
+        Android alkalmazás, amely mozgás érzékelésekor
+        hangjelzéssel figyelmeztet.
+    </div>
+
+    <div class="features">
+        <p>🟢 Mozgásérzékelés</p>
+        <p>🔊 Hangos riasztás</p>
+        <p>📱 Android támogatás</p>
+        <p>🔒 Háttérben működés megfelelő engedélyekkel</p>
+    </div>
+
+    <!-- IDE TEDD AZ APK FÁJL ELÉRÉSI ÚTVONALÁT -->
+    <a class="download"
+       href="Rezgésfigyelo.apk"
+       download>
+       ⬇ APK LETÖLTÉSE
+    </a>
+
+    <div class="version">
+        Rezgésfigyelő • Android APK
+    </div>
+
+</div>
+
+</body>
+</html>
