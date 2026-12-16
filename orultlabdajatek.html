@@ -1,0 +1,656 @@
+
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Neon Téglatörő ⚽</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Rajdhani:wght@600;700&display=swap');
+
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    background: #05050d;
+    color: white;
+    font-family: 'Rajdhani', sans-serif;
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px;
+    overflow: hidden;
+    user-select: none;
+}
+
+header {
+    width: 100%;
+    max-width: 600px;
+    background: #111827;
+    border: 1px solid #263449;
+    border-radius: 15px;
+    padding: 10px;
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    gap: 8px;
+}
+
+.stat { text-align: center; }
+.stat small { color: #94a3b8; font-weight: bold; }
+.stat div { font-size: 21px; font-weight: bold; }
+.cyan { color: #00f0ff; }
+.pink { color: #ff007f; }
+.yellow { color: #ffea00; }
+
+button {
+    border: 1px solid #334155;
+    border-radius: 10px;
+    background: #1e293b;
+    color: white;
+    padding: 10px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+button:active { transform: scale(.95); }
+
+#gameArea {
+    flex: 1;
+    width: 100%;
+    max-width: 600px;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    margin: 8px 0;
+}
+
+canvas {
+    width: 100%;
+    height: 100%;
+    max-height: 75vh;
+    object-fit: contain;
+    border: 3px solid #00f0ff;
+    border-radius: 15px;
+    background: radial-gradient(circle, #0a0a20, #030308);
+    box-shadow: 0 0 25px #00f0ff44;
+    touch-action: none;
+}
+
+#overlay {
+    position: absolute;
+    inset: 0;
+    background: #000e;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    padding: 20px;
+    border-radius: 15px;
+    z-index: 5;
+}
+
+#overlay.hidden { display: none; }
+
+h1 {
+    font-family: 'Press Start 2P', monospace;
+    font-size: clamp(17px, 4vw, 28px);
+    color: #00f0ff;
+    text-shadow: 0 0 15px #00f0ff;
+    line-height: 1.7;
+}
+
+#overlaySub {
+    color: #cbd5e1;
+    line-height: 1.7;
+}
+
+#startBtn {
+    background: #db2777;
+    border: 2px solid #ff007f;
+    padding: 15px 25px;
+    box-shadow: 0 0 15px #ff007f;
+    font-family: 'Press Start 2P', monospace;
+    font-size: 12px;
+}
+
+#mobileControls {
+    width: 100%;
+    max-width: 600px;
+    display: flex;
+    gap: 8px;
+}
+
+#mobileControls button {
+    flex: 1;
+    font-size: 20px;
+    padding: 12px 4px;
+}
+
+@media (min-width: 650px) {
+    #mobileControls { display: none; }
+}
+</style>
+</head>
+<body>
+
+<header>
+    <div class="stat">
+        <small>PONT</small>
+        <div id="score" class="cyan">00000</div>
+    </div>
+    <div class="stat">
+        <small>REKORD</small>
+        <div id="record" class="yellow">00000</div>
+    </div>
+    <div class="stat">
+        <small>SZINT</small>
+        <div id="level" class="pink">1</div>
+    </div>
+    <div class="stat">
+        <small>ÉLETEK</small>
+        <div id="lives">❤️❤️❤️</div>
+    </div>
+    <button id="soundBtn">🔊</button>
+    <button id="pauseBtn">⏸</button>
+</header>
+
+<main id="gameArea">
+    <canvas id="game" width="600" height="750"></canvas>
+
+    <div id="overlay">
+        <h1 id="overlayTitle">NEON TÉGLATÖRŐ</h1>
+        <p id="overlaySub">
+            Törd össze az összes téglát!<br><br>
+            ⚽ Focilabda: több labda<br>
+            ↔️ Hosszabbító: nagyobb tálca<br><br>
+            Mozgasd az ütőt egérrel vagy érintéssel!
+        </p>
+        <button id="startBtn">JÁTÉK INDÍTÁSA ⚽</button>
+    </div>
+</main>
+
+<footer id="mobileControls">
+    <button id="leftBtn">⬅️</button>
+    <button id="launchBtn">⚽</button>
+    <button id="rightBtn">➡️</button>
+</footer>
+
+<script>
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+
+const W = 600;
+const H = 750;
+
+let score = 0;
+let record = Number(localStorage.getItem('neon_record') || 0);
+let lives = 3;
+let level = 1;
+let running = false;
+let paused = false;
+let soundOn = true;
+let attached = true;
+let left = false;
+let right = false;
+
+let audio = null;
+
+const paddle = {
+    x: 240,
+    y: 700,
+    width: 120,
+    height: 16,
+    speed: 9,
+    extendedUntil: 0
+};
+
+let balls = [];
+let bricks = [];
+let powerups = [];
+let particles = [];
+
+const rows = 6;
+const cols = 8;
+const bw = 65;
+const bh = 24;
+const gap = 8;
+const ox = 35;
+const oy = 75;
+
+function beep(freq = 400) {
+    if (!soundOn) return;
+    try {
+        if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
+        if (audio.state === 'suspended') audio.resume();
+        const osc = audio.createOscillator();
+        const gain = audio.createGain();
+        osc.frequency.value = freq;
+        gain.gain.value = 0.06;
+        gain.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + 0.1);
+        osc.connect(gain);
+        gain.connect(audio.destination);
+        osc.start();
+        osc.stop(audio.currentTime + 0.1);
+    } catch(e) {}
+}
+
+function createBall(x, y, dx = 4, dy = -6) {
+    return { x, y, dx, dy, radius: 8 };
+}
+
+function initBricks() {
+    bricks = [];
+
+    for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+            const index = r * cols + c;
+
+            bricks.push({
+                x: ox + c * (bw + gap),
+                y: oy + r * (bh + gap),
+                width: bw,
+                height: bh,
+                alive: true,
+                color: ['#ef4444','#f97316','#eab308',
+                        '#10b981','#06b6d4','#a855f7'][r],
+                // Minden harmadik téglából kettő alatt labda.
+                // Néhány másik alatt tálcahosszabbító.
+                bonus: index % 3 !== 2 ? 'BALL' :
+                       index % 7 === 0 ? 'EXTEND' : null
+            });
+        }
+    }
+}
+
+function updateUI() {
+    document.getElementById('score').textContent =
+        String(score).padStart(5, '0');
+
+    document.getElementById('record').textContent =
+        String(record).padStart(5, '0');
+
+    document.getElementById('level').textContent = level;
+    document.getElementById('lives').textContent =
+        '❤️'.repeat(Math.max(0, lives));
+}
+
+function startLevel() {
+    paddle.width = 120;
+    paddle.x = W / 2 - paddle.width / 2;
+    paddle.extendedUntil = 0;
+
+    balls = [createBall(W / 2, paddle.y - 12)];
+    attached = true;
+    powerups = [];
+    particles = [];
+
+    initBricks();
+
+    running = true;
+    paused = false;
+
+    document.getElementById('overlay').classList.add('hidden');
+    updateUI();
+}
+
+function startGame() {
+    score = 0;
+    lives = 3;
+    level = 1;
+    startLevel();
+}
+
+function launchBall() {
+    if (running && attached && !paused) {
+        attached = false;
+        beep(500);
+    }
+}
+
+function movePaddle(x) {
+    paddle.x = Math.max(0, Math.min(W - paddle.width,
+        x - paddle.width / 2));
+
+    if (attached && balls.length) {
+        balls[0].x = paddle.x + paddle.width / 2;
+        balls[0].y = paddle.y - 12;
+    }
+}
+
+canvas.addEventListener('pointermove', e => {
+    const rect = canvas.getBoundingClientRect();
+    const x = (e.clientX - rect.left) * W / rect.width;
+    movePaddle(x);
+});
+
+canvas.addEventListener('pointerdown', e => {
+    const rect = canvas.getBoundingClientRect();
+    const x = (e.clientX - rect.left) * W / rect.width;
+    movePaddle(x);
+    launchBall();
+});
+
+document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowLeft' || e.key.toLowerCase() === 'a') left = true;
+    if (e.key === 'ArrowRight' || e.key.toLowerCase() === 'd') right = true;
+    if (e.code === 'Space') {
+        e.preventDefault();
+        launchBall();
+    }
+    if (e.key.toLowerCase() === 'p') togglePause();
+});
+
+document.addEventListener('keyup', e => {
+    if (e.key === 'ArrowLeft' || e.key.toLowerCase() === 'a') left = false;
+    if (e.key === 'ArrowRight' || e.key.toLowerCase() === 'd') right = false;
+});
+
+function mobileHold(id, direction) {
+    const btn = document.getElementById(id);
+    btn.addEventListener('pointerdown', e => {
+        e.preventDefault();
+        direction(true);
+    });
+    btn.addEventListener('pointerup', () => direction(false));
+    btn.addEventListener('pointerleave', () => direction(false));
+    btn.addEventListener('pointercancel', () => direction(false));
+}
+
+mobileHold('leftBtn', v => left = v);
+mobileHold('rightBtn', v => right = v);
+
+document.getElementById('launchBtn').addEventListener('click', launchBall);
+document.getElementById('startBtn').addEventListener('click', startGame);
+
+document.getElementById('soundBtn').addEventListener('click', () => {
+    soundOn = !soundOn;
+    document.getElementById('soundBtn').textContent =
+        soundOn ? '🔊' : '🔇';
+});
+
+document.getElementById('pauseBtn').addEventListener('click', togglePause);
+
+function togglePause() {
+    if (!running) return;
+    paused = !paused;
+    document.getElementById('pauseBtn').textContent =
+        paused ? '▶️' : '⏸';
+}
+
+function spawnBonus(brick) {
+    if (!brick.bonus) return;
+
+    powerups.push({
+        x: brick.x + brick.width / 2,
+        y: brick.y + brick.height / 2,
+        type: brick.bonus,
+        dy: 2.7
+    });
+}
+
+function collectBonus(p) {
+    if (p.type === 'BALL') {
+        // Több focilabda
+        if (balls.length < 5) {
+            const source = balls[0] || createBall(
+                paddle.x + paddle.width / 2,
+                paddle.y - 12
+            );
+
+            balls.push(createBall(
+                source.x,
+                source.y,
+                -source.dx,
+                source.dy
+            ));
+        }
+        beep(750);
+    }
+
+    if (p.type === 'EXTEND') {
+        paddle.width = Math.min(220, paddle.width + 55);
+        paddle.extendedUntil = Date.now() + 12000;
+        paddle.x = Math.min(paddle.x, W - paddle.width);
+        beep(650);
+    }
+}
+
+function loseLife() {
+    lives--;
+    updateUI();
+    beep(150);
+
+    if (lives <= 0) {
+        endGame(false);
+        return;
+    }
+
+    balls = [createBall(
+        paddle.x + paddle.width / 2,
+        paddle.y - 12
+    )];
+
+    attached = true;
+}
+
+function endGame(win) {
+    running = false;
+
+    if (score > record) {
+        record = score;
+        localStorage.setItem('neon_record', record);
+    }
+
+    updateUI();
+
+    document.getElementById('overlayTitle').textContent =
+        win ? 'GYŐZELEM!' : 'JÁTÉK VÉGE!';
+
+    document.getElementById('overlaySub').textContent =
+        'Pontszám: ' + score;
+
+    document.getElementById('startBtn').textContent =
+        'ÚJ JÁTÉK 🔄';
+
+    document.getElementById('overlay').classList.remove('hidden');
+}
+
+function drawBall(ball) {
+    ctx.beginPath();
+    ctx.arc(ball.x, ball.y, ball.radius, 0, Math.PI * 2);
+    ctx.fillStyle = '#ffffff';
+    ctx.shadowColor = '#00f0ff';
+    ctx.shadowBlur = 15;
+    ctx.fill();
+    ctx.shadowBlur = 0;
+
+    ctx.font = '12px Arial';
+    ctx.textAlign = 'center';
+    ctx.fillText('⚽', ball.x, ball.y + 4);
+}
+
+function draw() {
+    ctx.clearRect(0, 0, W, H);
+
+    // Téglák
+    bricks.forEach(b => {
+        if (!b.alive) return;
+
+        ctx.fillStyle = b.color;
+        ctx.shadowColor = b.color;
+        ctx.shadowBlur = 12;
+        ctx.fillRect(b.x, b.y, b.width, b.height);
+        ctx.shadowBlur = 0;
+
+        ctx.strokeStyle = '#ffffff66';
+        ctx.strokeRect(b.x, b.y, b.width, b.height);
+    });
+
+    // Tálca
+    ctx.fillStyle = '#00f0ff';
+    ctx.shadowColor = '#00f0ff';
+    ctx.shadowBlur = 20;
+    ctx.fillRect(paddle.x, paddle.y, paddle.width, paddle.height);
+    ctx.shadowBlur = 0;
+
+    // Labdák
+    balls.forEach(drawBall);
+
+    // Leeső bónuszok
+    powerups.forEach(p => {
+        ctx.font = '25px Arial';
+        ctx.textAlign = 'center';
+        ctx.fillText(p.type === 'BALL' ? '⚽' : '↔️', p.x, p.y);
+    });
+
+    // Részecskék
+    particles.forEach(p => {
+        ctx.fillStyle = p.color;
+        ctx.fillRect(p.x, p.y, 3, 3);
+    });
+
+    if (paused && running) {
+        ctx.fillStyle = '#0009';
+        ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = '#ffea00';
+        ctx.font = '28px "Press Start 2P"';
+        ctx.textAlign = 'center';
+        ctx.fillText('SZÜNET', W / 2, H / 2);
+    }
+}
+
+function update() {
+    if (!running || paused) return;
+
+    if (left) paddle.x -= paddle.speed;
+    if (right) paddle.x += paddle.speed;
+
+    paddle.x = Math.max(0, Math.min(W - paddle.width, paddle.x));
+
+    if (paddle.extendedUntil && Date.now() > paddle.extendedUntil) {
+        paddle.width = 120;
+        paddle.extendedUntil = 0;
+    }
+
+    if (attached && balls.length) {
+        balls[0].x = paddle.x + paddle.width / 2;
+        balls[0].y = paddle.y - 12;
+    }
+
+    balls.forEach(ball => {
+        if (attached) return;
+
+        ball.x += ball.dx;
+        ball.y += ball.dy;
+
+        if (ball.x - ball.radius < 0 ||
+            ball.x + ball.radius > W) {
+            ball.dx *= -1;
+            beep(220);
+        }
+
+        if (ball.y - ball.radius < 0) {
+            ball.dy *= -1;
+            beep(220);
+        }
+
+        // Tálca ütközés
+        if (ball.dy > 0 &&
+            ball.y + ball.radius >= paddle.y &&
+            ball.y - ball.radius <= paddle.y + paddle.height &&
+            ball.x >= paddle.x &&
+            ball.x <= paddle.x + paddle.width) {
+
+            ball.dy = -Math.abs(ball.dy);
+            ball.dx = ((ball.x - (paddle.x + paddle.width / 2)) /
+                (paddle.width / 2)) * 6;
+
+            if (Math.abs(ball.dx) < 1) ball.dx = 1;
+            beep(350);
+        }
+
+        // Tégla ütközés
+        for (const brick of bricks) {
+            if (!brick.alive) continue;
+
+            if (ball.x + ball.radius > brick.x &&
+                ball.x - ball.radius < brick.x + brick.width &&
+                ball.y + ball.radius > brick.y &&
+                ball.y - ball.radius < brick.y + brick.height) {
+
+                brick.alive = false;
+                ball.dy *= -1;
+
+                score += 10;
+                spawnBonus(brick);
+                beep(450);
+
+                updateUI();
+                break;
+            }
+        }
+    });
+
+    // Leesett labdák eltávolítása
+    const lost = balls.some(b => b.y > H + 20);
+    balls = balls.filter(b => b.y <= H + 20);
+
+    if (balls.length === 0) {
+        loseLife();
+    }
+
+    // Bónuszok mozgása
+    powerups.forEach(p => {
+        p.y += p.dy;
+
+        if (p.y + 12 >= paddle.y &&
+            p.y <= paddle.y + paddle.height &&
+            p.x >= paddle.x &&
+            p.x <= paddle.x + paddle.width) {
+            p.collected = true;
+            collectBonus(p);
+        }
+    });
+
+    powerups = powerups.filter(p =>
+        !p.collected && p.y < H + 20
+    );
+
+    // Részecskék
+    particles.forEach(p => {
+        p.x += p.dx;
+        p.y += p.dy;
+        p.life--;
+    });
+
+    particles = particles.filter(p => p.life > 0);
+
+    // Pálya teljesítése
+    if (bricks.every(b => !b.alive)) {
+        level++;
+
+        if (level > 10) {
+            endGame(true);
+        } else {
+            startLevel();
+        }
+    }
+}
+
+function loop() {
+    update();
+    draw();
+    requestAnimationFrame(loop);
+}
+
+updateUI();
+loop();
+</script>
+</body>
+</html>
