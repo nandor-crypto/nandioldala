@@ -1,0 +1,334 @@
+
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>A titkos karácsonyi kastély</title>
+<style>
+*{box-sizing:border-box}
+body{
+margin:0;
+background:linear-gradient(#102b55,#6da4c4);
+color:white;
+font-family:Arial,sans-serif;
+text-align:center;
+}
+h1{color:#ffe7a0;font-size:35px}
+#game{
+width:95%;
+max-width:900px;
+height:500px;
+margin:auto;
+background:linear-gradient(#102b55,#8bc8e8);
+border:4px solid white;
+border-radius:20px;
+position:relative;
+overflow:hidden;
+}
+#player{
+position:absolute;
+font-size:38px;
+left:35px;
+top:400px;
+}
+.platform{
+position:absolute;
+height:18px;
+background:#eaf8ff;
+border-radius:10px;
+}
+#hud{font-size:20px;margin:15px}
+button{
+padding:13px 22px;
+border:0;
+border-radius:12px;
+background:#ffcf70;
+font-size:18px;
+font-weight:bold;
+cursor:pointer;
+margin:8px;
+}
+#overlay{
+position:absolute;
+inset:0;
+background:#061629e8;
+display:flex;
+align-items:center;
+justify-content:center;
+z-index:5;
+}
+#panel{
+padding:25px;
+max-width:450px;
+}
+.item{
+position:absolute;
+font-size:28px;
+}
+</style>
+</head>
+<body>
+
+<h1>🏰 A TITKOS KARÁCSONYI KASTÉLY</h1>
+<p>Gyűjtsd össze az öt varázskulcsot és mentsd meg a karácsonyt!</p>
+
+<div id="hud">
+🔑 Kulcsok: <span id="keys">0</span>/5
+🎁 Pontok: <span id="score">0</span>
+❤️ Életek: <span id="lives">3</span>
+</div>
+
+<div id="game">
+<div id="player">🧝</div>
+
+<div class="platform" style="left:0;top:455px;width:100%"></div>
+<div class="platform" style="left:105px;top:370px;width:155px"></div>
+<div class="platform" style="left:330px;top:315px;width:145px"></div>
+<div class="platform" style="left:565px;top:365px;width:150px"></div>
+<div class="platform" style="left:720px;top:265px;width:130px"></div>
+<div class="platform" style="left:405px;top:205px;width:145px"></div>
+<div class="platform" style="left:115px;top:245px;width:120px"></div>
+
+<div id="overlay">
+<div id="panel">
+<h2>✨ Eltűnt a karácsonyi csillag!</h2>
+<p>
+A kastély kapuja bezárult!
+Gyűjtsd össze az öt varázskulcsot,
+kerüld el a hóembert, és mentsd meg
+a karácsonyt!
+</p>
+<p>⬅️ ➡️ Mozgás</p>
+<p>⬆️ Ugrás</p>
+<button onclick="startGame()">🎄 JÁTÉK INDÍTÁSA</button>
+</div>
+</div>
+</div>
+
+<div>
+<button onmousedown="left=true" onmouseup="left=false"
+ontouchstart="left=true" ontouchend="left=false">◀</button>
+
+<button onclick="jump()">⬆️ UGRÁS</button>
+
+<button onmousedown="right=true" onmouseup="right=false"
+ontouchstart="right=true" ontouchend="right=false">▶</button>
+</div>
+
+<script>
+const game=document.getElementById("game");
+const player=document.getElementById("player");
+
+let x=35;
+let y=400;
+let vy=0;
+let left=false;
+let right=false;
+let jumping=false;
+let score=0;
+let keys=0;
+let lives=3;
+let active=false;
+
+let platforms=[
+[0,455,900],
+[105,370,155],
+[330,315,145],
+[565,365,150],
+[720,265,130],
+[405,205,145],
+[115,245,120]
+];
+
+let keyPositions=[
+[175,330],
+[390,275],
+[620,325],
+[770,225],
+[465,165]
+];
+
+let gifts=[
+[285,420],
+[510,420],
+[820,420],
+[170,210],
+[670,330],
+[480,170]
+];
+
+let collected=[];
+let giftCollected=[];
+let snowman=480;
+let direction=1;
+
+function startGame(){
+x=35;
+y=400;
+vy=0;
+score=0;
+keys=0;
+lives=3;
+collected=[];
+giftCollected=[];
+snowman=480;
+active=true;
+
+document.getElementById("overlay").style.display="none";
+update();
+}
+
+function jump(){
+if(active && !jumping){
+vy=-470;
+jumping=true;
+}
+}
+
+function update(){
+if(!active)return;
+
+if(left)x-=5;
+if(right)x+=5;
+
+x=Math.max(0,Math.min(870,x));
+
+vy+=0.7;
+y+=vy;
+
+let onGround=false;
+
+platforms.forEach(p=>{
+if(x+30>p[0] && x<p[0]+p[2] &&
+y+40>=p[1] && y+40<=p[1]+15 && vy>=0){
+y=p[1]-40;
+vy=0;
+onGround=true;
+}
+});
+
+if(onGround)jumping=false;
+
+if(y>500){
+lives--;
+x=35;
+y=400;
+vy=0;
+jumping=false;
+}
+
+snowman+=direction*2;
+
+if(snowman>790 || snowman<420){
+direction*=-1;
+}
+
+if(Math.abs(x-snowman)<35 && Math.abs(y-410)<40){
+lives--;
+x=35;
+y=400;
+vy=0;
+}
+
+keyPositions.forEach((k,i)=>{
+if(!collected.includes(i) &&
+Math.abs(x-k[0])<30 &&
+Math.abs(y-k[1])<35){
+collected.push(i);
+keys++;
+score+=50;
+}
+});
+
+gifts.forEach((g,i)=>{
+if(!giftCollected.includes(i) &&
+Math.abs(x-g[0])<30 &&
+Math.abs(y-g[1])<35){
+giftCollected.push(i);
+score+=20;
+}
+});
+
+document.getElementById("keys").textContent=keys;
+document.getElementById("score").textContent=score;
+document.getElementById("lives").textContent=lives;
+
+if(lives<=0){
+endGame(false);
+return;
+}
+
+if(keys===5 && x>790 && y<250){
+endGame(true);
+return;
+}
+
+drawItems();
+player.style.left=x+"px";
+player.style.top=y+"px";
+
+requestAnimationFrame(update);
+}
+
+function drawItems(){
+document.querySelectorAll(".item").forEach(e=>e.remove());
+
+keyPositions.forEach((k,i)=>{
+if(!collected.includes(i)){
+makeItem("🗝️",k[0],k[1]);
+}
+});
+
+gifts.forEach((g,i)=>{
+if(!giftCollected.includes(i)){
+makeItem("🎁",g[0],g[1]);
+}
+});
+
+makeItem("☃️",snowman,410);
+
+if(keys===5)makeItem("🌟",830,180);
+else makeItem("🔒",830,180);
+}
+
+function makeItem(symbol,x,y){
+let el=document.createElement("div");
+el.className="item";
+el.textContent=symbol;
+el.style.left=x+"px";
+el.style.top=y+"px";
+game.appendChild(el);
+}
+
+function endGame(win){
+active=false;
+let message=win?
+"🎉 MEGMENTETTED A KARÁCSONYT!":
+"❄️ A kastély még vár rád!";
+
+document.getElementById("panel").innerHTML=
+"<h2>"+message+"</h2>"+
+"<p>Elért pontszám: "+score+"</p>"+
+"<p>Megtalált kulcsok: "+keys+"/5</p>"+
+"<button onclick='startGame()'>ÚJ JÁTÉK</button>";
+
+document.getElementById("overlay").style.display="flex";
+}
+
+document.addEventListener("keydown",e=>{
+if(e.key==="ArrowLeft" || e.key==="a")left=true;
+if(e.key==="ArrowRight" || e.key==="d")right=true;
+if(e.key==="ArrowUp" || e.key===" " || e.key==="w")jump();
+});
+
+document.addEventListener("keyup",e=>{
+if(e.key==="ArrowLeft" || e.key==="a")left=false;
+if(e.key==="ArrowRight" || e.key==="d")right=false;
+});
+
+drawItems();
+</script>
+
+</body>
+</html>
