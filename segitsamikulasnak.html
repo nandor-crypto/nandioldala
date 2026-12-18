@@ -4,478 +4,708 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>A titkos karácsonyi kastély</title>
+<title>Karácsonyi kastély kaland</title>
 
 <style>
 *{box-sizing:border-box}
 
 body{
-margin:0;
-background:linear-gradient(#102b55,#6da4c4);
-color:white;
-font-family:Arial,sans-serif;
-text-align:center;
+ margin:0;
+ padding:12px;
+ background:linear-gradient(#071a38,#285b83);
+ color:white;
+ font-family:Arial,sans-serif;
+ text-align:center;
 }
 
 h1{
-color:#ffe7a0;
-font-size:clamp(25px,5vw,38px);
-}
-
-#game{
-width:95%;
-max-width:900px;
-height:500px;
-margin:auto;
-background:linear-gradient(#102b55,#8bc8e8);
-border:4px solid white;
-border-radius:20px;
-position:relative;
-overflow:hidden;
-}
-
-#player{
-position:absolute;
-font-size:45px;
-left:35px;
-top:400px;
-z-index:10;
-display:block;
-visibility:visible;
-user-select:none;
-pointer-events:none;
-}
-
-.platform{
-position:absolute;
-height:18px;
-background:#eaf8ff;
-border-radius:10px;
-z-index:2;
+ color:#ffe7a0;
+ text-shadow:2px 3px #8c302c;
+ font-size:clamp(23px,5vw,38px);
 }
 
 #hud{
-font-size:18px;
-margin:15px;
+ display:flex;
+ justify-content:center;
+ flex-wrap:wrap;
+ gap:12px;
+ margin:15px;
+ font-size:17px;
+ font-weight:bold;
+}
+
+.stat{
+ background:#102b48;
+ padding:10px 15px;
+ border-radius:12px;
+ border:1px solid #ffffff55;
+}
+
+#game{
+ width:100%;
+ max-width:900px;
+ margin:auto;
+ border:4px solid white;
+ border-radius:18px;
+ overflow:hidden;
+ background:#102b55;
+ box-shadow:0 10px 35px #0008;
+}
+
+canvas{
+ display:block;
+ width:100%;
+ height:auto;
+ touch-action:none;
 }
 
 button{
-padding:13px 22px;
-border:0;
-border-radius:12px;
-background:#ffcf70;
-font-size:18px;
-font-weight:bold;
-cursor:pointer;
-margin:8px;
+ border:0;
+ border-radius:13px;
+ background:linear-gradient(#fff0b0,#ffbd48);
+ padding:13px 22px;
+ font-size:19px;
+ font-weight:bold;
+ cursor:pointer;
+ color:#402412;
+ user-select:none;
+ touch-action:none;
+}
+
+button:active{
+ transform:scale(.94);
+}
+
+.controls{
+ display:flex;
+ justify-content:center;
+ gap:18px;
+ margin:15px auto;
+}
+
+.controls button{
+ width:85px;
+ font-size:26px;
 }
 
 #overlay{
-position:absolute;
-inset:0;
-background:#061629e8;
-display:flex;
-align-items:center;
-justify-content:center;
-z-index:20;
+ position:fixed;
+ inset:0;
+ background:#061629e8;
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ z-index:10;
+ padding:15px;
 }
 
 #panel{
-padding:25px;
-max-width:450px;
+ background:linear-gradient(145deg,#173e5a,#10243c);
+ border:2px solid #ffe7a0;
+ border-radius:20px;
+ padding:25px;
+ max-width:470px;
+ width:100%;
 }
 
-.item{
-position:absolute;
-font-size:28px;
-z-index:5;
-pointer-events:none;
+#panel h2{
+ color:#ffe7a0;
+ font-size:27px;
 }
+
+#panel p{
+ line-height:1.6;
+}
+
 </style>
 </head>
 
 <body>
 
-<h1>🏰 A TITKOS KARÁCSONYI KASTÉLY</h1>
+<h1>🏰 A TITKOS KARÁCSONYI KASTÉLY 🎄</h1>
 
-<p>Gyűjtsd össze az öt varázskulcsot és mentsd meg a karácsonyt!</p>
+<p>Segíts a Mikulásnak megmenteni a karácsonyt!</p>
 
 <div id="hud">
-🔑 Kulcsok: <span id="keys">0</span>/5
-🎁 Pontok: <span id="score">0</span>
-❤️ Életek: <span id="lives">3</span>
+ <div class="stat">🗝️ Kulcs: <span id="keys">0</span>/5</div>
+ <div class="stat">🎁 Pont: <span id="score">0</span></div>
+ <div class="stat">❤️ Élet: <span id="lives">3</span></div>
 </div>
 
 <div id="game">
+<canvas id="canvas" width="900" height="500"></canvas>
+</div>
 
-<div id="player">🎅</div>
+<div class="controls">
+ <button id="left">◀</button>
+ <button id="jump">⬆</button>
+ <button id="right">▶</button>
+</div>
 
-<div class="platform" style="left:0;top:455px;width:100%"></div>
-<div class="platform" style="left:105px;top:370px;width:155px"></div>
-<div class="platform" style="left:330px;top:315px;width:145px"></div>
-<div class="platform" style="left:565px;top:365px;width:150px"></div>
-<div class="platform" style="left:720px;top:265px;width:130px"></div>
-<div class="platform" style="left:405px;top:205px;width:145px"></div>
-<div class="platform" style="left:115px;top:245px;width:120px"></div>
+<p>⬅️ ➡️ Mozgás | ⬆ Ugrás</p>
 
 <div id="overlay">
 <div id="panel">
-
-<h2>✨ Eltűnt a karácsonyi csillag!</h2>
-
+<h2>🎅 Karácsonyi küldetés!</h2>
 <p>
-A kastély kapuja bezárult!
+A karácsonyi csillag eltűnt!
 Gyűjtsd össze az öt varázskulcsot,
-kerüld el a hóembert, és mentsd meg
-a karácsonyt!
+szedd össze az ajándékokat,
+és kerüld el a hóembert!
 </p>
-
-<p>⬅️ ➡️ Mozgás</p>
-<p>⬆️ Ugrás</p>
-
+<p>
+🎮 Balra-jobbra: nyilak vagy A és D<br>
+⬆ Ugrás: Space, W vagy felfelé nyíl
+</p>
 <button onclick="startGame()">🎄 JÁTÉK INDÍTÁSA</button>
-
 </div>
-</div>
-
-</div>
-
-<div>
-<button id="leftBtn">◀</button>
-<button onclick="jump()">⬆️ UGRÁS</button>
-<button id="rightBtn">▶</button>
 </div>
 
 <script>
 
-const game=document.getElementById("game");
-const player=document.getElementById("player");
+const canvas=document.getElementById("canvas");
+const ctx=canvas.getContext("2d");
 
-let x=35;
-let y=400;
-let vy=0;
+const W=900;
+const H=500;
 
-let left=false;
-let right=false;
-let jumping=false;
-let active=false;
-
+let player;
+let keys=[];
+let gifts=[];
 let score=0;
-let keys=0;
 let lives=3;
+let active=false;
+let lastTime=0;
+let animationId=0;
 
-let platforms=[
-[0,455,900],
-[105,370,155],
-[330,315,145],
-[565,365,150],
-[720,265,130],
-[405,205,145],
-[115,245,120]
+let input={
+ left:false,
+ right:false,
+ jump:false
+};
+
+let snowman={
+ x:500,
+ y:410,
+ direction:1
+};
+
+const platforms=[
+ {x:0,y:455,w:900,h:45},
+ {x:105,y:370,w:155,h:18},
+ {x:330,y:315,w:145,h:18},
+ {x:565,y:365,w:150,h:18},
+ {x:720,y:265,w:130,h:18},
+ {x:405,y:205,w:145,h:18},
+ {x:115,y:245,w:120,h:18}
 ];
 
-let keyPositions=[
-[175,330],
-[390,275],
-[620,325],
-[770,225],
-[465,165]
+const keyLocations=[
+ {x:175,y:330},
+ {x:390,y:275},
+ {x:620,y:325},
+ {x:770,y:225},
+ {x:465,y:165}
 ];
 
-let gifts=[
-[285,420],
-[510,420],
-[820,420],
-[170,210],
-[670,330],
-[480,170]
+const giftLocations=[
+ {x:285,y:420},
+ {x:510,y:420},
+ {x:820,y:420},
+ {x:170,y:210},
+ {x:670,y:330},
+ {x:480,y:170}
 ];
 
-let collected=[];
-let giftCollected=[];
+function reset(){
 
-let snowman=480;
-let direction=1;
+ player={
+  x:35,
+  y:400,
+  w:38,
+  h:43,
+  vx:0,
+  vy:0,
+  grounded:false,
+  invincible:0
+ };
 
-function startGame(){
+ keys=keyLocations.map(k=>({
+  x:k.x,
+  y:k.y,
+  collected:false
+ }));
 
-x=35;
-y=400;
-vy=0;
+ gifts=giftLocations.map(g=>({
+  x:g.x,
+  y:g.y,
+  collected:false
+ }));
 
-score=0;
-keys=0;
-lives=3;
+ score=0;
+ lives=3;
 
-collected=[];
-giftCollected=[];
+ snowman.x=500;
+ snowman.direction=1;
 
-snowman=480;
-direction=1;
+ input.left=false;
+ input.right=false;
+ input.jump=false;
 
-left=false;
-right=false;
-jumping=false;
-
-active=true;
-
-document.getElementById("overlay").style.display="none";
-
-updateHud();
-drawItems();
-player.style.display="block";
-player.style.visibility="visible";
-
-update();
-
+ updateHud();
 }
 
 function updateHud(){
 
-document.getElementById("keys").textContent=keys;
-document.getElementById("score").textContent=score;
-document.getElementById("lives").textContent=lives;
+ document.getElementById("keys").textContent=
+ keys.filter(k=>k.collected).length;
+
+ document.getElementById("score").textContent=score;
+
+ document.getElementById("lives").textContent=lives;
 
 }
+
+// MOZGÁS ÉS UGRÁS
 
 function jump(){
 
-if(active && !jumping){
+ if(active && player.grounded){
 
-vy=-470;
-jumping=true;
+  player.vy=-570;
+  player.grounded=false;
 
-player.style.display="block";
-player.style.visibility="visible";
-
-}
+ }
 
 }
 
-function update(){
+function physics(dt){
 
-if(!active)return;
+ const oldBottom=player.y+player.h;
 
-// MOZGÁS
+ // BALRA-JOBBRA
 
-if(left)x-=5;
-if(right)x+=5;
+ let speed=260;
 
-x=Math.max(0,Math.min(870,x));
+ player.vx=0;
 
-// GRAVITÁCIÓ
+ if(input.left) player.vx=-speed;
+ if(input.right) player.vx=speed;
 
-let oldY=y;
+ player.x+=player.vx*dt;
 
-vy+=0.7;
-y+=vy;
+ player.x=Math.max(0,Math.min(W-player.w,player.x));
 
-let onGround=false;
+ // GRAVITÁCIÓ
 
-// PLATFORMOK
+ player.vy+=1400*dt;
 
-platforms.forEach(p=>{
+ player.y+=player.vy*dt;
 
-if(
-x+30>p[0] &&
-x<p[0]+p[2] &&
-oldY+40<=p[1]+5 &&
-y+40>=p[1] &&
-vy>=0
-){
+ player.grounded=false;
 
-y=p[1]-40;
-vy=0;
-onGround=true;
+ // PLATFORM ÜTKÖZÉS
 
-}
+ if(player.vy>=0){
 
-});
+  for(let p of platforms){
 
-if(onGround)jumping=false;
+   let newBottom=player.y+player.h;
 
-// LEESÉS
+   if(
+    oldBottom<=p.y+5 &&
+    newBottom>=p.y &&
+    player.x+player.w>p.x &&
+    player.x<p.x+p.w
+   ){
 
-if(y>500){
+    player.y=p.y-player.h;
+    player.vy=0;
+    player.grounded=true;
 
-loseLife();
+   }
 
-}
+  }
 
-// HÓEMBER
+ }
 
-snowman+=direction*2;
+ // LEESÉS
 
-if(snowman>790 || snowman<420){
+ if(player.y>H+30){
 
-direction*=-1;
+  loseLife();
 
-}
+ }
 
-// ÜTKÖZÉS
+ // SEBEZHETETLENSÉG IDŐ
 
-if(
-Math.abs(x-snowman)<35 &&
-Math.abs(y-410)<40
-){
-
-loseLife();
+ if(player.invincible>0){
+  player.invincible-=dt;
+ }
 
 }
 
-// KULCSOK
+// TÁRGYAK GYŰJTÉSE
 
-keyPositions.forEach((k,i)=>{
+function collectItems(){
 
-if(
-!collected.includes(i) &&
-Math.abs(x-k[0])<30 &&
-Math.abs(y-k[1])<35
-){
+ for(let k of keys){
 
-collected.push(i);
-keys++;
-score+=50;
+  if(!k.collected &&
+   Math.abs(player.x+19-k.x)<28 &&
+   Math.abs(player.y+20-k.y)<32){
 
-}
+   k.collected=true;
+   score+=50;
 
-});
+  }
 
-// AJÁNDÉKOK
+ }
 
-gifts.forEach((g,i)=>{
+ for(let g of gifts){
 
-if(
-!giftCollected.includes(i) &&
-Math.abs(x-g[0])<30 &&
-Math.abs(y-g[1])<35
-){
+  if(!g.collected &&
+   Math.abs(player.x+19-g.x)<28 &&
+   Math.abs(player.y+20-g.y)<32){
 
-giftCollected.push(i);
-score+=20;
+   g.collected=true;
+   score+=20;
 
-}
+  }
 
-});
+ }
 
-updateHud();
-drawItems();
-
-// MIKULÁS HELYZETE
-
-player.style.left=x+"px";
-player.style.top=y+"px";
-player.style.zIndex="10";
-player.style.display="block";
-player.style.visibility="visible";
-
-// GYŐZELEM
-
-if(keys===5 && x>790 && y<250){
-
-endGame(true);
-return;
+ updateHud();
 
 }
 
-requestAnimationFrame(update);
-
-}
+// ÉLETEK
 
 function loseLife(){
 
-lives--;
+ if(player.invincible>0)return;
 
-x=35;
-y=400;
-vy=0;
-jumping=false;
+ lives--;
 
-updateHud();
+ player.x=35;
+ player.y=400;
+ player.vy=0;
+ player.invincible=1.5;
 
-if(lives<=0){
+ updateHud();
 
-endGame(false);
+ if(lives<=0){
 
-}
+  endGame(false);
 
-}
-
-function drawItems(){
-
-document.querySelectorAll(".item").forEach(e=>e.remove());
-
-// KULCSOK
-
-keyPositions.forEach((k,i)=>{
-
-if(!collected.includes(i)){
-
-makeItem("🗝️",k[0],k[1]);
+ }
 
 }
-
-});
-
-// AJÁNDÉKOK
-
-gifts.forEach((g,i)=>{
-
-if(!giftCollected.includes(i)){
-
-makeItem("🎁",g[0],g[1]);
-
-}
-
-});
 
 // HÓEMBER
 
-makeItem("☃️",snowman,410);
+function updateSnowman(dt){
 
-// CÉL
+ snowman.x+=snowman.direction*100*dt;
 
-if(keys===5){
+ if(snowman.x>790){
 
-makeItem("🌟",830,180);
+  snowman.direction=-1;
 
-}else{
+ }
 
-makeItem("🔒",830,180);
+ if(snowman.x<420){
+
+  snowman.direction=1;
+
+ }
+
+ let hit=
+ player.x+player.w>snowman.x-15 &&
+ player.x<snowman.x+20 &&
+ player.y+player.h>410;
+
+ if(hit){
+
+  loseLife();
+
+ }
 
 }
 
+// RAJZOLÁS
+
+function draw(){
+
+ // HÁTTÉR
+
+ let gradient=ctx.createLinearGradient(0,0,0,500);
+
+ gradient.addColorStop(0,"#10234c");
+ gradient.addColorStop(1,"#4c91ba");
+
+ ctx.fillStyle=gradient;
+ ctx.fillRect(0,0,W,H);
+
+ // CSILLAGOK
+
+ for(let i=0;i<60;i++){
+
+  ctx.fillStyle="#fff6c8";
+  ctx.globalAlpha=.4+(i%3)*.2;
+
+  ctx.fillRect(
+   (i*173)%900,
+   (i*71)%260,
+   3,
+   3
+  );
+
+ }
+
+ ctx.globalAlpha=1;
+
+ // HOLD
+
+ ctx.fillStyle="#fff0b0";
+ ctx.beginPath();
+ ctx.arc(760,75,38,0,Math.PI*2);
+ ctx.fill();
+
+ // FENYŐFÁK
+
+ for(let i=0;i<10;i++){
+
+  let x=i*100;
+
+  ctx.fillStyle="#12483e";
+
+  ctx.beginPath();
+  ctx.moveTo(x,400);
+  ctx.lineTo(x+40,270);
+  ctx.lineTo(x+80,400);
+  ctx.fill();
+
+ }
+
+ // KASTÉLY
+
+ ctx.fillStyle="#65748c";
+ ctx.fillRect(300,125,310,270);
+
+ ctx.fillStyle="#455a75";
+ ctx.fillRect(325,95,65,300);
+ ctx.fillRect(520,95,65,300);
+
+ // TETŐK
+
+ for(let x of [325,520]){
+
+  ctx.fillStyle="#35435c";
+
+  ctx.beginPath();
+  ctx.moveTo(x-15,100);
+  ctx.lineTo(x+32,35);
+  ctx.lineTo(x+80,100);
+  ctx.fill();
+
+ }
+
+ // ABLAKOK
+
+ for(let x of [345,540,435]){
+
+  ctx.fillStyle="#ffcf70";
+  ctx.fillRect(x,160,25,40);
+
+  ctx.fillStyle="#fff4b0";
+  ctx.fillRect(x+11,160,3,40);
+  ctx.fillRect(x,178,25,3);
+
+ }
+
+ // KAPU
+
+ ctx.fillStyle="#30243a";
+ ctx.fillRect(420,285,70,110);
+
+ ctx.beginPath();
+ ctx.arc(455,285,35,Math.PI,0);
+ ctx.fill();
+
+ // HÓ
+
+ ctx.fillStyle="#eaf8ff";
+ ctx.fillRect(0,455,900,45);
+
+ // PLATFORMOK
+
+ for(let p of platforms){
+
+  ctx.fillStyle="#eaf8ff";
+  ctx.fillRect(p.x-4,p.y-8,p.w+8,12);
+
+  ctx.fillStyle="#65545a";
+  ctx.fillRect(p.x,p.y,p.w,p.h);
+
+ }
+
+ // KULCSOK
+
+ for(let k of keys){
+
+  if(!k.collected){
+
+   ctx.font="29px Arial";
+   ctx.fillText("🗝️",k.x-14,k.y+8);
+
+  }
+
+ }
+
+ // AJÁNDÉKOK
+
+ for(let g of gifts){
+
+  if(!g.collected){
+
+   ctx.font="29px Arial";
+   ctx.fillText("🎁",g.x-14,g.y+8);
+
+  }
+
+ }
+
+ // HÓEMBER
+
+ ctx.font="43px Arial";
+ ctx.fillText("☃️",snowman.x-18,447);
+
+ // CÉL
+
+ let keyCount=keys.filter(k=>k.collected).length;
+
+ ctx.font="38px Arial";
+
+ if(keyCount===5){
+
+  ctx.fillText("🌟",830,180);
+
+ }else{
+
+  ctx.fillText("🔒",830,180);
+
+ }
+
+ // MIKULÁS
+ // Külön rajzoljuk minden képkockában,
+ // ezért ugrás közben sem tűnik el.
+
+ ctx.save();
+
+ ctx.font="43px Arial";
+ ctx.textAlign="left";
+ ctx.textBaseline="alphabetic";
+
+ if(
+  player.invincible<=0 ||
+  Math.floor(performance.now()/100)%2===0
+ ){
+
+  ctx.fillText(
+   "🎅",
+   player.x-3,
+   player.y+40
+  );
+
+ }
+
+ ctx.restore();
+
 }
 
-function makeItem(symbol,x,y){
+// FŐ JÁTÉKCiklus
 
-let el=document.createElement("div");
+function loop(timestamp){
 
-el.className="item";
-el.textContent=symbol;
-el.style.left=x+"px";
-el.style.top=y+"px";
+ if(!active)return;
 
-game.appendChild(el);
+ let dt=Math.min((timestamp-lastTime)/1000,0.035);
+
+ lastTime=timestamp;
+
+ physics(dt);
+
+ if(!active)return;
+
+ collectItems();
+
+ updateSnowman(dt);
+
+ if(!active)return;
+
+ let keyCount=keys.filter(k=>k.collected).length;
+
+ // GYŐZELEM
+
+ if(keyCount===5 && player.x>790 && player.y<250){
+
+  endGame(true);
+  return;
+
+ }
+
+ draw();
+
+ animationId=requestAnimationFrame(loop);
 
 }
+
+// JÁTÉK INDÍTÁSA
+
+function startGame(){
+
+ cancelAnimationFrame(animationId);
+
+ reset();
+
+ active=true;
+
+ document.getElementById("overlay").style.display="none";
+
+ draw();
+
+ lastTime=performance.now();
+
+ animationId=requestAnimationFrame(loop);
+
+}
+
+// VÉGE
 
 function endGame(win){
 
-active=false;
+ active=false;
 
-let message=win
-?"🎉 MEGMENTETTED A KARÁCSONYT!"
-:"❄️ A KASTÉLY MÉG VÁR RÁD!";
+ cancelAnimationFrame(animationId);
 
-document.getElementById("panel").innerHTML=
+ document.getElementById("panel").innerHTML=
 
-"<h2>"+message+"</h2>"+
-"<p>Elért pontszám: "+score+"</p>"+
-"<p>Megtalált kulcsok: "+keys+"/5</p>"+
-"<button onclick='startGame()'>ÚJ JÁTÉK</button>";
+ win?
 
-document.getElementById("overlay").style.display="flex";
+ `<h2>🎉 MEGMENTETTED A KARÁCSONYT!</h2>
+ <p>A Mikulás visszaszerezte a varázscsillagot!</p>
+ <p>Pontszám: ${score}</p>
+ <button onclick="startGame()">ÚJ JÁTÉK</button>`
+
+ :
+
+ `<h2>❄️ VÉGE A KALANDNAK!</h2>
+ <p>Megtalált kulcsok: ${keys.filter(k=>k.collected).length}/5</p>
+ <p>Pontszám: ${score}</p>
+ <button onclick="startGame()">ÚJRAJÁTSZÁS</button>`;
+
+ document.getElementById("overlay").style.display="flex";
 
 }
 
@@ -483,57 +713,79 @@ document.getElementById("overlay").style.display="flex";
 
 document.addEventListener("keydown",e=>{
 
-if(
-["ArrowLeft","ArrowRight","ArrowUp"," "].includes(e.key)
-){
-e.preventDefault();
-}
+ if(
+ ["ArrowLeft","ArrowRight","ArrowUp"," "].includes(e.key)
+ ){
+  e.preventDefault();
+ }
 
-if(e.key==="ArrowLeft" || e.key==="a")left=true;
+ if(e.key==="ArrowLeft"||e.key.toLowerCase()==="a"){
+  input.left=true;
+ }
 
-if(e.key==="ArrowRight" || e.key==="d")right=true;
+ if(e.key==="ArrowRight"||e.key.toLowerCase()==="d"){
+  input.right=true;
+ }
 
-if(
-e.key==="ArrowUp" ||
-e.key===" " ||
-e.key==="w"
-)jump();
+ if(
+ e.key==="ArrowUp"||
+ e.key===" "||
+ e.key.toLowerCase()==="w"
+ ){
+  jump();
+ }
 
 });
 
 document.addEventListener("keyup",e=>{
 
-if(e.key==="ArrowLeft" || e.key==="a")left=false;
+ if(e.key==="ArrowLeft"||e.key.toLowerCase()==="a"){
+  input.left=false;
+ }
 
-if(e.key==="ArrowRight" || e.key==="d")right=false;
-
-});
-
-// MOBILOS IRÁNYÍTÁS
-
-function holdButton(id,variable){
-
-let btn=document.getElementById(id);
-
-btn.addEventListener("pointerdown",e=>{
-e.preventDefault();
-window[variable]=true;
-});
-
-["pointerup","pointerleave","pointercancel"].forEach(event=>{
-
-btn.addEventListener(event,()=>{
-window[variable]=false;
-});
+ if(e.key==="ArrowRight"||e.key.toLowerCase()==="d"){
+  input.right=false;
+ }
 
 });
+
+// MOBILOS GOMBOK
+
+function bindButton(id,action){
+
+ const button=document.getElementById(id);
+
+ button.addEventListener("pointerdown",e=>{
+
+  e.preventDefault();
+
+  if(action==="left")input.left=true;
+  if(action==="right")input.right=true;
+  if(action==="jump")jump();
+
+  button.setPointerCapture(e.pointerId);
+
+ });
+
+ function release(){
+
+  if(action==="left")input.left=false;
+  if(action==="right")input.right=false;
+
+ }
+
+ button.addEventListener("pointerup",release);
+ button.addEventListener("pointercancel",release);
+ button.addEventListener("lostpointercapture",release);
 
 }
 
-holdButton("leftBtn","left");
-holdButton("rightBtn","right");
+bindButton("left","left");
+bindButton("right","right");
+bindButton("jump","jump");
 
-drawItems();
+reset();
+draw();
 
 </script>
 
