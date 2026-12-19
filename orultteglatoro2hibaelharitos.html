@@ -9,7 +9,9 @@
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Rajdhani:wght@600;700&display=swap');
 
-* { box-sizing: border-box; }
+* {
+    box-sizing: border-box;
+}
 
 body {
     background: #05050d;
@@ -44,7 +46,9 @@ header {
     z-index: 2;
 }
 
-.stat { text-align: center; }
+.stat {
+    text-align: center;
+}
 
 .stat small {
     color: #94a3b8;
@@ -114,7 +118,9 @@ canvas {
     z-index: 5;
 }
 
-#overlay.hidden { display: none; }
+#overlay.hidden {
+    display: none;
+}
 
 h1 {
     font-family: 'Press Start 2P', cursive;
@@ -156,7 +162,9 @@ h1 {
 }
 
 @media (min-width: 650px) {
-    #mobileControls { display: none; }
+    #mobileControls {
+        display: none;
+    }
 }
 </style>
 </head>
@@ -237,15 +245,19 @@ let audio = null;
 let soundOn = true;
 
 function beep(freq = 400) {
+
     if (!soundOn) return;
 
     try {
+
         if (!audio) {
             audio = new (window.AudioContext ||
                          window.webkitAudioContext)();
         }
 
-        if (audio.state === 'suspended') audio.resume();
+        if (audio.state === 'suspended') {
+            audio.resume();
+        }
 
         const osc = audio.createOscillator();
         const gain = audio.createGain();
@@ -265,6 +277,7 @@ function beep(freq = 400) {
         osc.stop(audio.currentTime + 0.1);
 
     } catch(e) {}
+
 }
 
 
@@ -285,9 +298,13 @@ const H = 750;
 
 let score = 0;
 
-let record = Number(
-    localStorage.getItem('neon_breakout_highscore') || 0
-);
+let record = 0;
+
+try {
+    record = Number(
+        localStorage.getItem('neon_breakout_highscore') || 0
+    );
+} catch(e) {}
 
 let lives = 3;
 let level = 1;
@@ -301,7 +318,7 @@ let rightPressed = false;
 
 
 // =====================================
-// ANTI-FREEZE RENDSZER
+// ANTI-FREEZE
 // =====================================
 
 const MAX_BALLS = 32;
@@ -309,11 +326,25 @@ const MAX_RECOVERY_STAGES = 3;
 
 let recoveryRunning = false;
 let recoveryStage = 0;
-
-let lastFrameTime = performance.now();
 let slowFrameCount = 0;
+let lastFrameTime = performance.now();
 
 let recoveryTimer = null;
+let successTimer = null;
+
+function clearRecoveryTimers() {
+
+    if (recoveryTimer !== null) {
+        clearTimeout(recoveryTimer);
+        recoveryTimer = null;
+    }
+
+    if (successTimer !== null) {
+        clearTimeout(successTimer);
+        successTimer = null;
+    }
+
+}
 
 function showRecoveryMessage(title, subtitle) {
 
@@ -341,9 +372,7 @@ function emergencyRecovery() {
 
     recoveryRunning = true;
     recoveryStage = 0;
-
-    // A játék frissítése a javítás idején szünetel.
-    // A rajzolás és a hibafigyelés tovább működik.
+    paused = false;
 
     function attemptRecovery() {
 
@@ -354,16 +383,19 @@ function emergencyRecovery() {
 
         recoveryStage++;
 
-        // A labdák felének megtartása.
+        // Labdák felének eltávolítása
+
         if (balls.length > 1) {
 
-            const keepCount = Math.ceil(balls.length / 2);
-
-            balls = balls.slice(0, keepCount);
+            balls = balls.slice(
+                0,
+                Math.ceil(balls.length / 2)
+            );
 
         }
 
-        // Ha nincs labda, egyet megtartunk.
+        // Legalább egy labda maradjon
+
         if (balls.length === 0) {
 
             balls = [
@@ -383,23 +415,22 @@ function emergencyRecovery() {
             'LEFAGYÁS ÉSZLELVE!',
             'HIBAELHÁRÍTÁS FOLYAMATBAN...\n\n' +
             'Próbálkozás: ' + recoveryStage + '/3\n\n' +
-            'Labdák száma: ' + balls.length + '\n' +
-            'A játék optimalizálása...'
+            'Megmaradt labdák: ' + balls.length
         );
 
         recoveryTimer = setTimeout(() => {
+
+            recoveryTimer = null;
 
             if (!running) {
                 recoveryRunning = false;
                 return;
             }
 
-            // Ellenőrizzük, hogy javult-e a sebesség.
-            const stillTooMany = balls.length > MAX_BALLS;
+            // Ha a labdaszám már biztonságos,
+            // a javítás sikeres.
 
-            const stillSlow = slowFrameCount >= 5;
-
-            if (!stillTooMany && !stillSlow) {
+            if (balls.length <= MAX_BALLS) {
 
                 recoveryRunning = false;
                 slowFrameCount = 0;
@@ -410,9 +441,11 @@ function emergencyRecovery() {
                     'Megmaradt labdák: ' + balls.length
                 );
 
-                setTimeout(() => {
+                successTimer = setTimeout(() => {
 
-                    if (running && recoveryRunning === false) {
+                    successTimer = null;
+
+                    if (running && !recoveryRunning) {
                         hideRecoveryMessage();
                     }
 
@@ -453,12 +486,14 @@ function emergencyRecovery() {
 // =====================================
 
 const paddle = {
+
     x: 240,
     y: 700,
     width: 120,
     height: 18,
     speed: 9,
     extendedUntil: 0
+
 };
 
 
@@ -506,8 +541,563 @@ const colors = [
     '#a855f7'
 ];
 
+let powerups = [];
+
 
 // =====================================
+// TÉGLÁK LÉTREHOZÁSA
+// =====================================
+
+function initBricks() {
+
+    bricks = [];
+
+    for (let r = 0; r < brickRows; r++) {
+
+        for (let c = 0; c < brickCols; c++) {
+
+            const index = r * brickCols + c;
+
+            let hp = 1;
+
+            if (r < 2) hp = 2;
+
+            if (level >= 3 && r < 3) hp = 2;
+
+            if (level >= 5 && r === 0) hp = 3;
+
+            let bonus = null;
+
+            if (index % 3 !== 2) {
+                bonus = 'BALL';
+            } else if (index % 6 === 2) {
+                bonus = 'EXTEND';
+            }
+
+            bricks.push({
+
+                x: c * (brickWidth + brickPadding) + brickOffsetLeft,
+
+                y: r * (brickHeight + brickPadding) + brickOffsetTop,
+
+                width: brickWidth,
+                height: brickHeight,
+
+                hp: hp,
+                maxHp: hp,
+
+                alive: true,
+
+                color: colors[r % colors.length],
+
+                bonus: bonus
+
+            });
+
+        }
+
+    }
+
+}
+
+
+// =====================================
+// UI
+// =====================================
+
+function updateUI() {
+
+    document.getElementById('score').textContent =
+        String(score).padStart(5, '0');
+
+    document.getElementById('record').textContent =
+        String(record).padStart(5, '0');
+
+    document.getElementById('level').textContent = level;
+
+    document.getElementById('lives').textContent =
+        '❤️'.repeat(Math.max(0, lives));
+
+}
+
+
+// =====================================
+// JÁTÉK INDÍTÁSA
+// =====================================
+
+function startGame() {
+
+    clearRecoveryTimers();
+
+    recoveryRunning = false;
+    recoveryStage = 0;
+    slowFrameCount = 0;
+
+    running = false;
+    paused = false;
+
+    score = 0;
+    lives = 3;
+    level = 1;
+
+    leftPressed = false;
+    rightPressed = false;
+
+    document.getElementById('startBtn').textContent =
+        'JÁTÉK INDÍTÁSA ⚽';
+
+    document.getElementById('startBtn').style.display = '';
+
+    startLevel();
+
+    updateUI();
+
+}
+
+function startLevel() {
+
+    paddle.width = 120;
+
+    paddle.x = W / 2 - paddle.width / 2;
+
+    paddle.extendedUntil = 0;
+
+    balls = [
+        createBall(
+            paddle.x + paddle.width / 2,
+            paddle.y - 12
+        )
+    ];
+
+    powerups = [];
+
+    attached = true;
+    paused = false;
+    running = true;
+
+    recoveryRunning = false;
+    slowFrameCount = 0;
+
+    initBricks();
+
+    document.getElementById('overlay').classList.add('hidden');
+
+    document.getElementById('startBtn').style.display = '';
+
+    document.getElementById('pauseBtn').textContent = '⏸';
+
+    updateUI();
+
+}
+
+
+// =====================================
+// LABDA KILÖVÉSE
+// =====================================
+
+function launchBall() {
+
+    if (running && attached && !paused && !recoveryRunning) {
+
+        attached = false;
+
+        beep(500);
+
+    }
+
+}
+
+
+// =====================================
+// TÁLCA MOZGATÁSA
+// =====================================
+
+function movePaddle(x) {
+
+    paddle.x = Math.max(
+        0,
+        Math.min(W - paddle.width, x - paddle.width / 2)
+    );
+
+    if (attached && balls.length > 0) {
+
+        balls[0].x = paddle.x + paddle.width / 2;
+
+        balls[0].y = paddle.y - 12;
+
+    }
+
+}
+
+
+// =====================================
+// EGÉR ÉS ÉRINTÉS
+// =====================================
+
+canvas.addEventListener('pointermove', e => {
+
+    const rect = canvas.getBoundingClientRect();
+
+    const x = (e.clientX - rect.left) * W / rect.width;
+
+    movePaddle(x);
+
+});
+
+canvas.addEventListener('pointerdown', e => {
+
+    const rect = canvas.getBoundingClientRect();
+
+    const x = (e.clientX - rect.left) * W / rect.width;
+
+    movePaddle(x);
+
+    launchBall();
+
+});
+
+
+// =====================================
+// BILLENTYŰZET
+// =====================================
+
+document.addEventListener('keydown', e => {
+
+    if (e.key === 'ArrowLeft' || e.key.toLowerCase() === 'a') {
+        leftPressed = true;
+    }
+
+    if (e.key === 'ArrowRight' || e.key.toLowerCase() === 'd') {
+        rightPressed = true;
+    }
+
+    if (e.code === 'Space') {
+        e.preventDefault();
+        launchBall();
+    }
+
+    if (e.key.toLowerCase() === 'p') {
+        togglePause();
+    }
+
+});
+
+document.addEventListener('keyup', e => {
+
+    if (e.key === 'ArrowLeft' || e.key.toLowerCase() === 'a') {
+        leftPressed = false;
+    }
+
+    if (e.key === 'ArrowRight' || e.key.toLowerCase() === 'd') {
+        rightPressed = false;
+    }
+
+});
+
+
+// =====================================
+// MOBILOS GOMBOK
+// =====================================
+
+function mobileHold(id, callback) {
+
+    const btn = document.getElementById(id);
+
+    btn.addEventListener('pointerdown', e => {
+        e.preventDefault();
+        callback(true);
+    });
+
+    btn.addEventListener('pointerup', () => callback(false));
+
+    btn.addEventListener('pointerleave', () => callback(false));
+
+    btn.addEventListener('pointercancel', () => callback(false));
+
+}
+
+mobileHold('leftBtn', v => leftPressed = v);
+
+mobileHold('rightBtn', v => rightPressed = v);
+
+document.getElementById('launchBtn').addEventListener(
+    'click',
+    launchBall
+);
+
+
+// =====================================
+// HANG
+// =====================================
+
+document.getElementById('soundBtn').addEventListener('click', () => {
+
+    soundOn = !soundOn;
+
+    document.getElementById('soundBtn').textContent =
+        soundOn ? '🔊' : '🔇';
+
+});
+
+
+// =====================================
+// SZÜNET
+// =====================================
+
+function togglePause() {
+
+    if (!running || recoveryRunning) return;
+
+    paused = !paused;
+
+    document.getElementById('pauseBtn').textContent =
+        paused ? '▶️' : '⏸';
+
+}
+
+document.getElementById('pauseBtn').addEventListener(
+    'click',
+    togglePause
+);
+
+
+// =====================================
+// START GOMB
+// =====================================
+
+document.getElementById('startBtn').onclick = function() {
+
+    startGame();
+
+};
+
+
+// =====================================
+// BÓNUSZ LÉTREHOZÁSA
+// =====================================
+
+function spawnBonus(brick) {
+
+    if (!brick.bonus) return;
+
+    powerups.push({
+
+        x: brick.x + brick.width / 2,
+
+        y: brick.y + brick.height / 2,
+
+        type: brick.bonus,
+
+        dy: 2.7
+
+    });
+
+}
+
+
+// =====================================
+// BÓNUSZ FELVÉTELE
+// =====================================
+
+function collectBonus(p) {
+
+    if (p.type === 'BALL') {
+
+        const originalBalls = balls.map(b => ({
+            x: b.x,
+            y: b.y,
+            dx: b.dx,
+            dy: b.dy,
+            radius: b.radius
+        }));
+
+        const newBalls = [];
+
+        originalBalls.forEach(ball => {
+
+            newBalls.push(ball);
+
+            const speed = Math.hypot(ball.dx, ball.dy);
+
+            const angle = Math.atan2(ball.dy, ball.dx);
+
+            const spread = 0.35;
+
+            newBalls.push({
+
+                x: ball.x,
+                y: ball.y,
+
+                dx: Math.cos(angle - spread) * speed,
+                dy: Math.sin(angle - spread) * speed,
+
+                radius: ball.radius
+
+            });
+
+            newBalls.push({
+
+                x: ball.x,
+                y: ball.y,
+
+                dx: Math.cos(angle + spread) * speed,
+                dy: Math.sin(angle + spread) * speed,
+
+                radius: ball.radius
+
+            });
+
+        });
+
+        balls = newBalls.slice(0, MAX_BALLS);
+
+        if (newBalls.length > MAX_BALLS) {
+            emergencyRecovery();
+        }
+
+        beep(800);
+
+    }
+
+    if (p.type === 'EXTEND') {
+
+        paddle.width = Math.min(230, paddle.width + 55);
+
+        paddle.extendedUntil = Date.now() + 12000;
+
+        paddle.x = Math.min(
+            paddle.x,
+            W - paddle.width
+        );
+
+        beep(650);
+
+    }
+
+}
+
+
+// =====================================
+// ÉLET ELVESZTÉSE
+// =====================================
+
+function loseLife() {
+
+    lives--;
+
+    updateUI();
+
+    beep(150);
+
+    if (lives <= 0) {
+
+        endGame(false);
+
+        return;
+
+    }
+
+    balls = [
+        createBall(
+            paddle.x + paddle.width / 2,
+            paddle.y - 12
+        )
+    ];
+
+    attached = true;
+
+}
+
+
+// =====================================
+// JÁTÉK VÉGE
+// =====================================
+
+function endGame(win) {
+
+    running = false;
+
+    clearRecoveryTimers();
+
+    recoveryRunning = false;
+
+    if (score > record) {
+
+        record = score;
+
+        try {
+            localStorage.setItem(
+                'neon_breakout_highscore',
+                record
+            );
+        } catch(e) {}
+
+    }
+
+    updateUI();
+
+    document.getElementById('overlayTitle').textContent =
+        win ? 'GYŐZELEM!' : 'JÁTÉK VÉGE!';
+
+    document.getElementById('overlaySub').textContent =
+        'Pontszám: ' + score;
+
+    document.getElementById('startBtn').textContent =
+        'ÚJ JÁTÉK 🔄';
+
+    document.getElementById('startBtn').style.display = '';
+
+    document.getElementById('overlay').classList.remove('hidden');
+
+}
+
+
+// =====================================
+// LABDA RAJZOLÁSA
+// =====================================
+
+function drawBall(ball) {
+
+    ctx.beginPath();
+
+    ctx.arc(
+        ball.x,
+        ball.y,
+        ball.radius,
+        0,
+        Math.PI * 2
+    );
+
+    ctx.fillStyle = '#ffffff';
+
+    ctx.shadowColor = '#00f0ff';
+
+    ctx.shadowBlur = 15;
+
+    ctx.fill();
+
+    ctx.shadowBlur = 0;
+
+    ctx.font = '13px Arial';
+
+    ctx.textAlign = 'center';
+
+    ctx.fillText('⚽', ball.x, ball.y + 4);
+
+}
+
+
+// =====================================
+// RAJZOLÁS
+// =====================================
+
+function draw() {
+
+    ctx.clearRect(0, 0, W, H);
+
+    bricks.forEach(b => {
+
+        if (!b.alive) retur===
 // BÓNUSZOK
 // =====================================
 
