@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Menü</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 28px 16px;
+      background: linear-gradient(135deg, #111827, #1e293b);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: #fff;
+    }
+    main {
+      width: min(100%, 560px);
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+    .card {
+      min-height: 150px;
+      width: 100%;
+      border: 0;
+      border-radius: 22px;
+      padding: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      text-align: left;
+      font: inherit;
+      font-size: clamp(1.5rem, 5vw, 2rem);
+      font-weight: 750;
+      cursor: pointer;
+      box-shadow: 0 12px 30px rgba(0,0,0,.22);
+      transition: transform .18s ease, box-shadow .18s ease;
+    }
+    .card:focus-visible { outline: 4px solid #fff; outline-offset: 4px; }
+    .card:not(.locked) {
+      color: #102033;
+      background: linear-gradient(135deg, #7dd3fc, #38bdf8);
+    }
+    .card:not(.locked):hover {
+      transform: translateY(-3px);
+      box-shadow: 0 16px 34px rgba(0,0,0,.3);
+    }
+    .locked {
+      color: #555b66;
+      background: #aeb4bd;
+    }
+    .lock {
+      font-size: 2.4rem;
+      line-height: 1;
+      display: inline-block;
+      filter: grayscale(1);
+    }
+    .locked.shake .lock { animation: shake .42s ease; }
+    @keyframes shake {
+      0%, 100% { transform: rotate(0); }
+      15%, 45%, 75% { transform: rotate(-13deg); }
+      30%, 60%, 90% { transform: rotate(13deg); }
+    }
+    #message {
+      min-height: 1.5em;
+      margin: 0;
+      text-align: center;
+      color: #f8fafc;
+      font-size: 1.05rem;
+      font-weight: 650;
+    }
+  </style>
+</head>
+<body>
+  <main aria-label="Főmenü">
+    <button class="card" type="button" id="games">
+      <span>Játékok</span>
+      <span aria-hidden="true">➜</span>
+    </button>
+
+    <button class="card locked" type="button" aria-label="Még nem elérhető">
+      <span>Hamarosan</span>
+      <span class="lock" aria-hidden="true">🔒</span>
+    </button>
+
+    <button class="card locked" type="button" aria-label="Még nem elérhető">
+      <span>Hamarosan</span>
+      <span class="lock" aria-hidden="true">🔒</span>
+    </button>
+
+    <p id="message" role="status" aria-live="polite"></p>
+  </main>
+
+  <script>
+    document.getElementById("games").addEventListener("click", () => {
+      // A HTML-fájlhoz képest a bori/jatekok/ mappát nyitja meg.
+      window.location.href = "bori/jatekok/";
+    });
+
+    document.querySelectorAll(".locked").forEach(card => {
+      card.addEventListener("click", () => {
+        card.classList.remove("shake");
+        // Újraindítja a rövid lakat-animációt.
+        void card.offsetWidth;
+        card.classList.add("shake");
+        document.getElementById("message").textContent = "Ez még nem elérhető.";
+      });
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Játék Ajánló Levél</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #7b8923;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+        .container {
+            background-color: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+            max-width: 500px;
+            width: 100%;
+        }
+        h2 {
+            text-align: center;
+            color: #333;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            color: #555;
+            font-weight: bold;
+        }
+        input[type="text"] {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            box-sizing: border-box;
+            font-size: 16px;
+        }
+        .video-link {
+            text-align: center;
+            margin: 20px 0;
+        }
+        .video-link a {
+            color: #1a0dab;
+            text-decoration: none;
+            font-weight: bold;
+        }
+        .video-link a:hover {
+            text-decoration: underline;
+        }
+        .btn-container {
+            text-align: center;
+            margin-top: 25px;
+        }
+        .btn-send {
+            background-color: #007bff;
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            font-size: 18px;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            width: 100%;
+        }
+        .btn-send:hover {
+            background-color: #0056b3;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Játék Ajánló Küldése</h2>
+    
+    <div class="form-group">
+        <label>Én a <input type="text" id="elso_textbox" placeholder="pl. logikai"> játékokat szeretem.</label>
+    </div>
+
+    <div class="video-link">
+        Inspiráció: <a href="https://youtu.be/BDqJUJ-jOSQ?si=VmsQw-en1wNTSUbG" target="_blank">Suika Game (YouTube)</a>
+    </div>
+
+    <div class="form-group">
+        <label>Ebben a témában: <input type="text" id="masodik_textbox" placeholder="pl. ügyességi"></label>
+    </div>
+
+    <div class="form-group">
+        <label>Egy konkrét játék: <input type="text" id="harmadik_textbox" placeholder="pl. Tetris"></label>
+    </div>
+
+    <div class="btn-container">
+        <button class="btn-send" onclick="kuldEmail()">Küldés</button>
+    </div>
+</div>
+
+<script>
+    function kuldEmail() {
+        // Mezők értékeinek kiolvasása
+        const jatekTipus = document.getElementById('elso_textbox').value.trim();
+        const tema = document.getElementById('masodik_textbox').value.trim();
+        const konkretJatek = document.getElementById('harmadik_textbox').value.trim();
+
+        // Ellenőrzés, hogy minden ki van-e töltve
+        if (!jatekTipus || !tema || !konkretJatek) {
+            alert('Kérlek, töltsd ki az összes mezőt a küldés előtt!');
+            return;
+        }
+
+        // Címzett, tárgy és törzs összeállítása
+        const cimzett = "nandor.raffay@budapest.school";
+        const targy = encodeURIComponent("játék levélírás");
+        const torzsText = `én ${jatekTipus} játékot szeretnék.\nilyen témában: ${tema}\nkonkrét játék (amit szeretek): ${konkretJatek}`;
+        const torzs = encodeURIComponent(torzsText);
+
+        // Gmail webes szerkesztő URL-je, ami új ablakban (tabon) nyitja meg a levelet
+        const gmailUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${cimzett}&su=${targy}&body=${torzs}`;
+        
+        window.open(gmailUrl, '_blank');
+    }
+</script>
+
+</body>
+</html>
