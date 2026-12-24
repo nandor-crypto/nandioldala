@@ -421,6 +421,250 @@
         }
 
         function initLevel() {
+            // So-between p-4 relative">
+        <div id="countdown-overlay" class="hidden fixed inset-0 bg-black/60 backdrop-blur-md z-30 flex items-center justify-center">
+            <div id="countdown-number" class="text-9xl font-black text-yellow-400"></div>
+        </div>
+
+        <div class="w-full max-w-lg flex justify-between items-center bg-slate-900/80 p-3 rounded-2xl border-2 border-slate-700 shadow-lg">
+            <button id="btn-game-menu" class="text-2xl px-3 py-1 bg-slate-800 hover:bg-slate-700 rounded-xl">
+                ⏸
+            </button>
+            <div id="lives-display" class="text-xl sm:text-2xl tracking-widest text-red-500">
+                ❤️❤️❤️
+            </div>
+            <div id="game-clock" class="text-2xl font-mono font-black text-emerald-400">
+                00:18
+            </div>
+            <div class="text-lg font-bold text-yellow-300 flex items-center gap-1">
+                <span>🍎</span> <span id="apple-count">0 / 2</span>
+            </div>
+            <div class="text-sm font-bold text-slate-300 text-center">
+                <div class="text-[10px] uppercase tracking-[0.2em] text-slate-400">Játékos</div>
+                <div id="player-name-display" class="text-emerald-400">Játékos</div>
+            </div>
+            <div class="text-sm font-bold text-slate-300">
+                Lvl: <span id="level-display" class="text-emerald-400">1</span>
+            </div>
+        </div>
+
+        <div class="relative flex-grow flex items-center justify-center my-2 w-full max-w-lg">
+            <canvas id="gameCanvas" class="bg-slate-950/90 border-4 border-slate-800 rounded-2xl shadow-2xl w-full max-w-[400px] aspect-square"></canvas>
+        </div>
+
+        <div id="control-buttons" class="w-full max-w-xs grid grid-cols-3 gap-2 mb-2">
+            <div></div>
+            <button id="btn-up" class="bg-slate-800/80 hover:bg-slate-700 text-3xl py-3 rounded-2xl border-2 border-slate-600 active:bg-emerald-600">⬆️</button>
+            <div></div>
+            <button id="btn-left" class="bg-slate-800/80 hover:bg-slate-700 text-3xl py-3 rounded-2xl border-2 border-slate-600 active:bg-emerald-600">⬅️</button>
+            <button id="btn-down" class="bg-slate-800/80 hover:bg-slate-700 text-3xl py-3 rounded-2xl border-2 border-slate-600 active:bg-emerald-600">⬇️</button>
+            <button id="btn-right" class="bg-slate-800/80 hover:bg-slate-700 text-3xl py-3 rounded-2xl border-2 border-slate-600 active:bg-emerald-600">➡️</button>
+        </div>
+    </div>
+
+    <!-- JÁTÉK LOGIKA JS -->
+    <script>
+        const audioList = {
+            tetris: document.getElementById('snd-tetris'),
+            warning: document.getElementById('snd-warning'),
+            c321: document.getElementById('snd-321'),
+            where: document.getElementById('snd-where'),
+            set: document.getElementById('snd-set'),
+            stop: document.getElementById('snd-stop'),
+            click: document.getElementById('snd-click'),
+            levelup: document.getElementById('snd-levelup'),
+            almadone: document.getElementById('snd-almadone'),
+            kigyolost: document.getElementById('snd-kigyolost'),
+            lost: document.getElementById('snd-lost'),
+            clock: document.getElementById('snd-clock')
+        };
+
+        let config = { music: true, effects: true, control: 'buttons' };
+        let playerName = 'Játékos';
+        const playerNameInput = document.getElementById('player-name-input');
+        const playerNameDisplay = document.getElementById('player-name-display');
+
+        function setPlayerName(value) {
+            const trimmed = (value || '').trim();
+            playerName = trimmed || 'Játékos';
+            if (playerNameInput) {
+                playerNameInput.value = playerName;
+            }
+            if (playerNameDisplay) {
+                playerNameDisplay.textContent = playerName;
+            }
+            localStorage.setItem('snake-player-name', playerName);
+        }
+
+        function ensurePlayerName() {
+            const value = (playerNameInput ? playerNameInput.value : '').trim();
+            if (!value) {
+                if (playerNameInput) {
+                    playerNameInput.focus();
+                    playerNameInput.placeholder = 'Kérlek add meg a nickneved!';
+                }
+                return false;
+            }
+            setPlayerName(value);
+            return true;
+        }
+
+        function playSFX(name) {
+            if (config.effects && audioList[name]) {
+                audioList[name].currentTime = 0;
+                audioList[name].play().catch(() => {});
+            }
+        }
+
+        function updateMusicState() {
+            const isGameActive = !document.getElementById('screen-game').classList.contains('hidden');
+            if (config.music && !isGameActive) {
+                audioList.tetris.play().catch(() => {});
+            } else {
+                audioList.tetris.pause();
+            }
+        }
+
+        // WARNING MODAL LOGIKA
+        let warningTime = 3;
+        const warningTimerEl = document.getElementById('warning-timer');
+        const warningOkBtn = document.getElementById('btn-warning-ok');
+
+        window.addEventListener('DOMContentLoaded', () => {
+            playSFX('warning');
+            const interval = setInterval(() => {
+                warningTime--;
+                if (warningTime > 0) {
+                    warningTimerEl.textContent = warningTime;
+                } else {
+                    clearInterval(interval);
+                    warningTimerEl.classList.add('hidden');
+                    warningOkBtn.classList.remove('hidden');
+                }
+            }, 1000);
+        });
+
+        warningOkBtn.addEventListener('click', () => {
+            document.getElementById('modal-warning').classList.add('hidden');
+            updateMusicState();
+        });
+
+        // BEÁLLÍTÁSOK MENÜ
+        const settingsModal = document.getElementById('modal-settings');
+        const toggleMusic = document.getElementById('toggle-music');
+        const toggleEffects = document.getElementById('toggle-effects');
+        const selectControl = document.getElementById('select-control');
+        const ingameOptions = document.getElementById('ingame-options');
+
+        function openSettings(isIngame = false) {
+            playSFX('click');
+            if (isIngame) {
+                ingameOptions.classList.remove('hidden');
+                pauseGame();
+            } else {
+                ingameOptions.classList.add('hidden');
+            }
+            settingsModal.classList.remove('hidden');
+        }
+
+        function closeSettings() {
+            settingsModal.classList.add('hidden');
+        }
+
+        document.getElementById('btn-main-settings').addEventListener('click', () => openSettings(false));
+        document.getElementById('btn-game-menu').addEventListener('click', () => openSettings(true));
+        document.getElementById('btn-close-settings').addEventListener('click', closeSettings);
+
+        toggleMusic.addEventListener('change', (e) => {
+            config.music = e.target.checked;
+            updateMusicState();
+            playSFX('set');
+        });
+
+        toggleEffects.addEventListener('change', (e) => {
+            config.effects = e.target.checked;
+            playSFX('set');
+        });
+
+        selectControl.addEventListener('change', (e) => {
+            config.control = e.target.value;
+            playSFX('set');
+            updateControlUI();
+        });
+
+        function updateControlUI() {
+            const btnGroup = document.getElementById('control-buttons');
+            if (config.control === 'buttons') {
+                btnGroup.classList.remove('hidden');
+            } else {
+                btnGroup.classList.add('hidden');
+            }
+        }
+
+        const confirmExitModal = document.getElementById('modal-confirm-exit');
+        document.getElementById('btn-exit-game').addEventListener('click', () => {
+            confirmExitModal.classList.remove('hidden');
+        });
+        document.getElementById('btn-exit-cancel').addEventListener('click', () => {
+            confirmExitModal.classList.add('hidden');
+        });
+        document.getElementById('btn-exit-confirm').addEventListener('click', () => {
+            confirmExitModal.classList.add('hidden');
+            closeSettings();
+            exitToMainMenu();
+        });
+
+        document.getElementById('btn-resume').addEventListener('click', () => {
+            closeSettings();
+            waitingForFirstMove = true;
+        });
+
+        // CANVAS ÉS SNAKE LOGIKA
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const gridSize = 20;
+        const tileCount = 20;
+        canvas.width = tileCount * gridSize;
+        canvas.height = tileCount * gridSize;
+
+        let snake = [];
+        let dir = { x: 0, y: 0 };
+        let apple = { x: 0, y: 0 };
+        let obstacles = [];
+        let score = 0;
+        let level = 1;
+        let lives = 3;
+        let maxLives = 3;
+        let timeLeft = 18;
+        let timerInterval = null;
+        let gameInterval = null;
+        let isPaused = false;
+        let waitingForFirstMove = false;
+        let isAnimating = false;
+
+        function updateLivesDisplay() {
+            let hearts = '';
+            for (let i = 0; i < maxLives; i++) {
+                if (i < lives) {
+                    hearts += '❤️';
+                } else {
+                    hearts += '🖤'; // Üres szív jelzi a lost életet!
+                }
+            }
+            document.getElementById('lives-display').textContent = hearts;
+        }
+
+        function resetSnakePos() {
+            snake = [
+                { x: 10, y: 10 },
+                { x: 10, y: 11 },
+                { x: 10, y: 12 }
+            ];
+            dir = { x: 0, y: 0 };
+            waitingForFirstMove = true;
+        }
+
+        function initLevel() {
             // Sorsolás az 1-6 level között: 2 vagy 3 élet
             if (level <= 6) {
                 maxLives = Math.random() < 0.5 ? 2 : 3;
