@@ -1,0 +1,1050 @@
+<html>
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Zenelejátszó</title>
+
+<style>
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    font-family: Arial, Helvetica, sans-serif;
+    background: #0d0d12;
+    color: white;
+    min-height: 100vh;
+    padding-bottom: 180px;
+}
+
+header {
+    padding: 25px 25px 15px;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: rgba(13,13,18,.96);
+    backdrop-filter: blur(12px);
+}
+
+header h1 {
+    font-size: 30px;
+    margin-bottom: 18px;
+}
+
+.search-box input {
+    width: 100%;
+    padding: 15px 18px;
+    border: none;
+    outline: none;
+    border-radius: 14px;
+    background: #1b1b24;
+    color: white;
+    font-size: 16px;
+}
+
+.search-box input::placeholder {
+    color: #888894;
+}
+
+.page {
+    display: none;
+    padding: 20px 25px;
+}
+
+.page.active {
+    display: block;
+}
+
+.page-title {
+    font-size: 26px;
+    margin: 10px 0 25px;
+}
+
+.music-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill,minmax(240px,1fr));
+    gap: 30px;
+}
+
+.music-card {
+    background: #181820;
+    border-radius: 22px;
+    padding: 16px;
+    cursor: pointer;
+    transition: .2s;
+    border: 1px solid transparent;
+}
+
+.music-card:hover {
+    transform: translateY(-5px);
+    background: #20202a;
+    border-color: #7c3aed;
+}
+
+.music-card.playing {
+    border-color: #8b5cf6;
+    box-shadow: 0 0 25px rgba(139,92,246,.3);
+}
+
+.cover {
+    width: 100%;
+    aspect-ratio: 1;
+    border-radius: 17px;
+    background: linear-gradient(135deg,#49247b,#171723);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 55px;
+    margin-bottom: 15px;
+}
+
+.music-name {
+    font-size: 17px;
+    font-weight: bold;
+    line-height: 1.4;
+}
+
+.music-file {
+    color: #888894;
+    font-size: 12px;
+    margin-top: 7px;
+    overflow-wrap: anywhere;
+}
+
+.playlist-list {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.playlist-card {
+    width: 100%;
+    min-height: 115px;
+    background: #181820;
+    border-radius: 18px;
+    display: flex;
+    align-items: center;
+    padding: 15px;
+    cursor: pointer;
+    transition: .2s;
+    border: 1px solid transparent;
+}
+
+.playlist-card:hover {
+    background: #20202a;
+    border-color: #7c3aed;
+    transform: translateX(4px);
+}
+
+.playlist-image {
+    width: 90px;
+    height: 90px;
+    border-radius: 14px;
+    background: linear-gradient(135deg,#49247b,#171723);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 38px;
+    margin-right: 18px;
+    flex-shrink: 0;
+}
+
+.playlist-info h3 {
+    font-size: 19px;
+    margin-bottom: 7px;
+}
+
+.playlist-info p {
+    color: #92929d;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.playlist-view {
+    display: none;
+}
+
+.playlist-view.active {
+    display: block;
+}
+
+.back-button {
+    background: #24242e;
+    color: white;
+    border: none;
+    border-radius: 11px;
+    padding: 11px 16px;
+    cursor: pointer;
+    margin-bottom: 20px;
+    font-size: 14px;
+}
+
+.back-button:hover {
+    background: #343441;
+}
+
+.playlist-header {
+    background: linear-gradient(135deg,#21153d,#16161e);
+    padding: 22px;
+    border-radius: 20px;
+    margin-bottom: 20px;
+}
+
+.playlist-header h2 {
+    margin-bottom: 8px;
+}
+
+.playlist-header p {
+    color: #aaaab5;
+}
+
+.repeat-row {
+    margin-top: 20px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.switch {
+    position: relative;
+    width: 48px;
+    height: 26px;
+}
+
+.switch input {
+    display: none;
+}
+
+.slider {
+    position: absolute;
+    inset: 0;
+    background: #3b3b46;
+    border-radius: 30px;
+    cursor: pointer;
+    transition: .2s;
+}
+
+.slider::before {
+    content: "";
+    position: absolute;
+    width: 20px;
+    height: 20px;
+    left: 3px;
+    top: 3px;
+    border-radius: 50%;
+    background: white;
+    transition: .2s;
+}
+
+.switch input:checked + .slider {
+    background: #7c3aed;
+}
+
+.switch input:checked + .slider::before {
+    transform: translateX(22px);
+}
+
+.track-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.track {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    padding: 12px;
+    background: #17171f;
+    border-radius: 13px;
+    cursor: pointer;
+    transition: .15s;
+}
+
+.track:hover {
+    background: #252530;
+}
+
+.track.active {
+    background: #2a1d46;
+    color: #c4a5ff;
+}
+
+.track-number {
+    width: 28px;
+    text-align: center;
+    color: #777783;
+    flex-shrink: 0;
+}
+
+.track-cover {
+    width: 52px;
+    height: 52px;
+    border-radius: 9px;
+    background: linear-gradient(135deg,#49247b,#171723);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 23px;
+    flex-shrink: 0;
+}
+
+.track-name {
+    font-weight: bold;
+    line-height: 1.4;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+}
+
+.no-results {
+    color: #777783;
+    text-align: center;
+    padding: 50px 10px;
+    display: none;
+}
+
+/* LEJÁTSZÓ */
+
+.player {
+    position: fixed;
+    left: 50%;
+    bottom: 88px;
+    transform: translateX(-50%);
+    width: calc(100% - 30px);
+    max-width: 700px;
+    background: #20202a;
+    border: 1px solid #343440;
+    border-radius: 18px;
+    padding: 12px 15px;
+    display: none;
+    align-items: center;
+    gap: 12px;
+    z-index: 90;
+    box-shadow: 0 10px 40px rgba(0,0,0,.4);
+}
+
+.player.visible {
+    display: flex;
+}
+
+.player-cover {
+    width: 55px;
+    height: 55px;
+    border-radius: 10px;
+    background: linear-gradient(135deg,#49247b,#171723);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 25px;
+    flex-shrink: 0;
+}
+
+.player-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.player-info strong {
+    display: block;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-bottom: 3px;
+    font-size: 13px;
+}
+
+.player-info small {
+    color: #888894;
+}
+
+.progress-container {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin-top: 8px;
+    width: 100%;
+}
+
+.progress-container span {
+    color: #888894;
+    font-size: 10px;
+    min-width: 30px;
+}
+
+.progress-container span:last-child {
+    text-align: right;
+}
+
+#progressBar {
+    flex: 1;
+    width: 100%;
+    height: 5px;
+    accent-color: #8b5cf6;
+    cursor: pointer;
+}
+
+.play-button {
+    width: 44px;
+    height: 44px;
+    border: none;
+    border-radius: 50%;
+    background: #8b5cf6;
+    color: white;
+    cursor: pointer;
+    font-size: 17px;
+    flex-shrink: 0;
+}
+
+.play-button:hover {
+    background: #a06cff;
+}
+
+/* ALSÓ MENÜ */
+
+.bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 76px;
+    background: rgba(22,22,30,.97);
+    backdrop-filter: blur(15px);
+    border-top: 1px solid #292934;
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    z-index: 100;
+    padding: 10px;
+}
+
+.nav-button {
+    flex: 1;
+    max-width: 220px;
+    border: none;
+    border-radius: 14px;
+    background: transparent;
+    color: #777783;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.nav-button span {
+    display: block;
+    font-size: 23px;
+    margin-bottom: 3px;
+}
+
+.nav-button.active {
+    background: #241b35;
+    color: #b78aff;
+}
+
+@media(max-width:600px) {
+    .page {
+        padding: 15px;
+    }
+
+    .music-grid {
+        grid-template-columns: repeat(2,minmax(0,1fr));
+        gap: 18px;
+    }
+
+    .music-card {
+        padding: 10px;
+        border-radius: 17px;
+    }
+
+    .music-name {
+        font-size: 13px;
+    }
+
+    .music-file {
+        font-size: 10px;
+    }
+
+    header {
+        padding-left: 15px;
+        padding-right: 15px;
+    }
+
+    header h1 {
+        font-size: 25px;
+    }
+
+    .playlist-image {
+        width: 75px;
+        height: 75px;
+    }
+
+    .player {
+        bottom: 84px;
+        width: calc(100% - 20px);
+        padding: 10px;
+    }
+
+    .player-cover {
+        width: 45px;
+        height: 45px;
+    }
+
+    .play-button {
+        width: 40px;
+        height: 40px;
+    }
+}
+
+@media(max-width:380px) {
+    .music-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .music-name {
+        font-size: 17px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1 id="mainTitle">Zenék</h1>
+
+    <div class="search-box">
+        <input
+            type="text"
+            id="searchInput"
+            placeholder="🔎 Keresés a zenék között..."
+            autocomplete="off"
+        >
+    </div>
+</header>
+
+<!-- ZENÉK -->
+
+<main id="musicPage" class="page active">
+    <h2 class="page-title">Zenék</h2>
+
+    <div id="musicGrid" class="music-grid"></div>
+
+    <div id="noResults" class="no-results">
+        Nincs ilyen nevű zene.
+    </div>
+</main>
+
+<!-- PLAYLISTEK -->
+
+<main id="playlistPage" class="page">
+    <h2 class="page-title">Playlists</h2>
+
+    <div class="playlist-list">
+        <div class="playlist-card" onclick="openPlaylist()">
+            <div class="playlist-image">🎵</div>
+
+            <div class="playlist-info">
+                <h3>Kezdő számok</h3>
+                <p id="playlistDescription"></p>
+            </div>
+        </div>
+    </div>
+</main>
+
+<!-- KONKRÉT PLAYLIST -->
+
+<main id="playlistView" class="page playlist-view">
+
+    <button class="back-button" onclick="closePlaylist()">
+        ← Vissza
+    </button>
+
+    <div class="playlist-header">
+        <h2>Kezdő számok</h2>
+        <p id="trackCount"></p>
+
+        <div class="repeat-row">
+            <label class="switch">
+                <input type="checkbox" id="repeatToggle">
+                <span class="slider"></span>
+            </label>
+
+            <span>Újrajátszás</span>
+        </div>
+    </div>
+
+    <div id="trackList" class="track-list"></div>
+
+</main>
+
+<!-- LEJÁTSZÓ -->
+
+<div class="player" id="player">
+
+    <div class="player-cover">🎵</div>
+
+    <div class="player-info">
+
+        <strong id="playerTitle">Nincs zene</strong>
+
+        <small id="playerStatus">Lejátszó</small>
+
+        <div class="progress-container">
+
+            <span id="currentTime">0:00</span>
+
+            <input
+                type="range"
+                id="progressBar"
+                min="0"
+                max="100"
+                value="0"
+            >
+
+            <span id="duration">0:00</span>
+
+        </div>
+
+    </div>
+
+    <button
+        class="play-button"
+        id="playButton"
+        onclick="togglePlay()"
+    >▶</button>
+
+</div>
+
+<audio id="audio"></audio>
+
+<!-- ALSÓ MENÜ -->
+
+<nav class="bottom-nav">
+
+    <button
+        class="nav-button active"
+        id="musicNav"
+        onclick="showPage('music')"
+    >
+        <span>🎵</span>
+        Zenék
+    </button>
+
+    <button
+        class="nav-button"
+        id="playlistNav"
+        onclick="showPage('playlists')"
+    >
+        <span>📚</span>
+        Playlists
+    </button>
+
+</nav>
+
+<script>
+
+/* ZENÉK LISTÁJA */
+
+const songs = [
+
+    {
+        name: "Teminte - Beastmode",
+        file: "beastmode.mp3"
+    },
+
+    {
+        name: "FullplayzoneFX – Shadow Ride | Hard Drift Phonk",
+        file: "shadowride.mp3"
+    },
+
+    {
+        name: "Csengettyű, csengettyű (karácsonyi ének)",
+        file: "Csengettyű, csengettyű (karácsonyi ének).mp3"
+    },
+
+    {
+        name: "We Wish You A Merry Christmas",
+        file: "weWishYouAMerrychristmass....mp3"
+    },
+
+    {
+        name: "The Entire History of Geometry Dash - Nexus",
+        file: "The Entire History of Geometry Dash_Nexus -GD-.mp3"
+    },
+
+    {
+        name: "Michael Bublé - Santa Claus Is Coming To Town",
+        file: "Michael Bublé - Santa Claus Is Coming To Town.mp3"
+    },
+
+    {
+        name: "Legszebb magyar karácsonyi dalok (válogatás)",
+        file: "Legszebb magyar karácsonyi dalok (válogatás)1 óra.mp3"
+    },
+
+    {
+        name: "Kis karácsony, nagy karácsony",
+        file: "Kis karácsony, nagy karácsony (karácsonyi ének).mp3"
+    },
+
+    {
+        name: "José Feliciano - Feliz Navidad",
+        file: "José Feliciano - Feliz Navidad.mp3"
+    },
+
+    {
+        name: "Jingle Bells Christmas Music",
+        file: "Jingle Bells Christmas Music - Jingle Bells.mp3"
+    },
+
+    {
+        name: "Ember, ember, december - Gyermekénekek",
+        file: "Ember, ember, december... Gyermekénekek.mp3"
+    },
+
+    {
+        name: "Brenda Lee - Rockin' Around The Christmas Tree",
+        file: "Brenda Lee - Rockin' Around The Christmass tree.mp3"
+    }
+
+];
+
+/* ELEMEK */
+
+const audio = document.getElementById("audio");
+const player = document.getElementById("player");
+const playButton = document.getElementById("playButton");
+const playerTitle = document.getElementById("playerTitle");
+const playerStatus = document.getElementById("playerStatus");
+const progressBar = document.getElementById("progressBar");
+const currentTime = document.getElementById("currentTime");
+const duration = document.getElementById("duration");
+
+let currentSong = -1;
+let currentPage = "music";
+
+/* IDŐ FORMÁZÁSA */
+
+function formatTime(seconds) {
+
+    if (!Number.isFinite(seconds)) return "0:00";
+
+    const minutes = Math.floor(seconds / 60);
+    const secs = Math.floor(seconds % 60);
+
+    return minutes + ":" + String(secs).padStart(2, "0");
+}
+
+/* ZENE KÁRTYÁK LÉTREHOZÁSA */
+
+function renderMusic(filter = "") {
+
+    const grid = document.getElementById("musicGrid");
+
+    grid.innerHTML = "";
+
+    let found = 0;
+
+    songs.forEach((song, index) => {
+
+        if (!song.name.toLowerCase().includes(filter.toLowerCase())) {
+            return;
+        }
+
+        found++;
+
+        const card = document.createElement("div");
+
+        card.className = "music-card";
+
+        if (currentSong === index) {
+            card.classList.add("playing");
+        }
+
+        const cover = document.createElement("div");
+        cover.className = "cover";
+        cover.textContent = "🎵";
+
+        const name = document.createElement("div");
+        name.className = "music-name";
+        name.textContent = song.name;
+
+        const file = document.createElement("div");
+        file.className = "music-file";
+        file.textContent = song.file;
+
+        card.append(cover, name, file);
+
+        card.onclick = () => playSong(index);
+
+        grid.appendChild(card);
+
+    });
+
+    document.getElementById("noResults").style.display =
+        found === 0 ? "block" : "none";
+}
+
+/* PLAYLIST LÉTREHOZÁSA */
+
+function renderPlaylist() {
+
+    const list = document.getElementById("trackList");
+
+    list.innerHTML = "";
+
+    document.getElementById("trackCount").textContent =
+        songs.length + " szám";
+
+    document.getElementById("playlistDescription").textContent =
+        songs.length + " szám • Karácsonyi zenék és kedvencek";
+
+    songs.forEach((song, index) => {
+
+        const track = document.createElement("div");
+
+        track.className = "track";
+        track.id = "track-" + index;
+
+        if (currentSong === index) {
+            track.classList.add("active");
+        }
+
+        const number = document.createElement("div");
+        number.className = "track-number";
+        number.textContent = index + 1;
+
+        const cover = document.createElement("div");
+        cover.className = "track-cover";
+        cover.textContent = "🎵";
+
+        const name = document.createElement("div");
+        name.className = "track-name";
+        name.textContent = song.name;
+
+        track.append(number, cover, name);
+
+        track.onclick = () => playSong(index);
+
+        list.appendChild(track);
+
+    });
+
+}
+
+/* OLDALVÁLTÁS */
+
+function showPage(page) {
+
+    currentPage = page;
+
+    document.getElementById("musicPage").classList.remove("active");
+    document.getElementById("playlistPage").classList.remove("active");
+    document.getElementById("playlistView").classList.remove("active");
+
+    document.getElementById("musicNav").classList.remove("active");
+    document.getElementById("playlistNav").classList.remove("active");
+
+    document.getElementById("searchInput").style.display =
+        page === "music" ? "block" : "none";
+
+    if (page === "music") {
+
+        document.getElementById("musicPage").classList.add("active");
+
+        document.getElementById("musicNav").classList.add("active");
+
+        document.getElementById("mainTitle").textContent = "Zenék";
+
+    }
+
+    if (page === "playlists") {
+
+        document.getElementById("playlistPage").classList.add("active");
+
+        document.getElementById("playlistNav").classList.add("active");
+
+        document.getElementById("mainTitle").textContent = "Playlists";
+
+    }
+
+}
+
+/* PLAYLIST MEGNYITÁSA */
+
+function openPlaylist() {
+
+    currentPage = "playlistView";
+
+    document.getElementById("musicPage").classList.remove("active");
+    document.getElementById("playlistPage").classList.remove("active");
+
+    document.getElementById("playlistView").classList.add("active");
+
+    document.getElementById("musicNav").classList.remove("active");
+    document.getElementById("playlistNav").classList.add("active");
+
+    document.getElementById("searchInput").style.display = "none";
+
+    document.getElementById("mainTitle").textContent = "Kezdő számok";
+
+    renderPlaylist();
+
+}
+
+/* PLAYLIST BEZÁRÁSA */
+
+function closePlaylist() {
+
+    showPage("playlists");
+
+}
+
+/* ZENE LEJÁTSZÁSA */
+
+function playSong(index) {
+
+    if (index < 0 || index >= songs.length) return;
+
+    currentSong = index;
+
+    const song = songs[index];
+
+    // A fájlnevek szóközeit és ékezetes karaktereit kezeli.
+    audio.src = encodeURI(song.file);
+
+    playerTitle.textContent = song.name;
+    playerStatus.textContent = "Betöltés...";
+
+    player.classList.add("visible");
+
+    progressBar.value = 0;
+
+    currentTime.textContent = "0:00";
+    duration.textContent = "0:00";
+
+    playButton.textContent = "⏸";
+
+    updateActiveSong();
+
+    audio.play().then(() => {
+
+        playerStatus.textContent = "Lejátszás";
+
+    }).catch(error => {
+
+        playerStatus.textContent = "A fájl nem található vagy nem játszható le.";
+
+        playButton.textContent = "▶";
+
+        console.error("Lejátszási hiba:", error);
+
+    });
+
+}
+
+/* AKTÍV ZENE FRISSÍTÉSE */
+
+function updateActiveSong() {
+
+    document.querySelectorAll(".music-card").forEach(card => {
+        card.classList.remove("playing");
+    });
+
+    const cards = document.querySelectorAll(".music-card");
+
+    // A kártyák indexe a teljes listában nem feltétlenül
+    // egyezik a keresés miatt, ezért újrarajzoljuk őket.
+    renderMusic(document.getElementById("searchInput").value);
+
+    renderPlaylist();
+
+}
+
+/* PLAY / PAUSE */
+
+function togglePlay() {
+
+    if (currentSong === -1) return;
+
+    if (audio.paused) {
+
+        audio.play().then(() => {
+            playButton.textContent = "⏸";
+            playerStatus.textContent = "Lejátszás";
+        }).catch(() => {
+            playerStatus.textContent = "Nem sikerült elindítani.";
+        });
+
+    } else {
+
+        audio.pause();
+
+        playButton.textContent = "▶";
+        playerStatus.textContent = "Szünet";
+
+    }
+
+}
+
+/* LEJÁTSZÁS ÁLLAPOT */
+
+audio.addEventListener("play", () => {
+    playButton.textContent = "⏸";
+    playerStatus.textContent = "Lejátszás";
+});
+
+audio.addEventListener("pause", () => {
+    playButton.textContent = "▶";
+
+    if (currentSong !== -1 && !audio.ended) {
+        playerStatus.textContent = "Szünet";
+    }
+});
+
+/* IDŐ FRISSÍTÉSE */
+
+audio.addEventListener("loadedmetadata", () => {
+
+    duration.textContent = formatTime(audio.duration);
+
+});
+
+audio.addEventListener("timeupdate", () => {
+
+    if (!audio.duration) return;
+
+    progressBar.value =
+        (audio.currentTime / audio.duration) * 100;
+
+    currentTime.textContent = formatTime(audio.currentTime);
+
+    duration.textContent = formatTime(audio.duration);
+
+});
+
+/* TEKERŐSÁV */
+
+progressBar.addEventListener("input", () => {
+
+    if (audio.duration) {
+
+        audio.currentTime =
+            (progressBar.value / 100) * audio.duration;
+
+    }
+
+});
+
+/* KÖVETKEZŐ SZÁM AUTOMATIKUSAN */
+
+audio.addEventListener("ended", () => {
+
+    const repeat = document.getElementById("repeatToggle").checked;
+
+    if (repeat) {
+
+        audio.currentTi
+      </html>
